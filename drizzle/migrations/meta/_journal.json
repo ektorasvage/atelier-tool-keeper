@@ -8,6 +8,13 @@
       "when": 1792051915303,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792053423590,
+      "tag": "0001_add_tool_code_and_reminder_log",
+      "breakpoints": true
     }
   ]
 }

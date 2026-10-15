@@ -65,6 +65,38 @@ export type Database = {
           },
         ]
       }
+      reminder_log: {
+        Row: {
+          id: string
+          loan_id: string
+          sent_at: string
+          sent_on: string
+          status: string
+        }
+        Insert: {
+          id?: string
+          loan_id: string
+          sent_at?: string
+          sent_on: string
+          status?: string
+        }
+        Update: {
+          id?: string
+          loan_id?: string
+          sent_at?: string
+          sent_on?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_log_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           created_at: string
@@ -98,6 +130,7 @@ export type Database = {
       tools: {
         Row: {
           category: string | null
+          code: string | null
           created_at: string
           id: string
           name: string
@@ -106,6 +139,7 @@ export type Database = {
         }
         Insert: {
           category?: string | null
+          code?: string | null
           created_at?: string
           id?: string
           name: string
@@ -114,6 +148,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          code?: string | null
           created_at?: string
           id?: string
           name?: string
