@@ -14,7 +14,114 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      loans: {
+        Row: {
+          created_by: string | null
+          due_date: string
+          id: string
+          loaned_at: string
+          notes: string | null
+          quantity: number
+          returned_at: string | null
+          student_id: string
+          tool_id: string
+        }
+        Insert: {
+          created_by?: string | null
+          due_date: string
+          id?: string
+          loaned_at?: string
+          notes?: string | null
+          quantity?: number
+          returned_at?: string | null
+          student_id: string
+          tool_id: string
+        }
+        Update: {
+          created_by?: string | null
+          due_date?: string
+          id?: string
+          loaned_at?: string
+          notes?: string | null
+          quantity?: number
+          returned_at?: string | null
+          student_id?: string
+          tool_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loans_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loans_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: false
+            referencedRelation: "tools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      students: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          notes: string | null
+          phone: string | null
+          student_number: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name: string
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          student_number?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          notes?: string | null
+          phone?: string | null
+          student_number?: string | null
+        }
+        Relationships: []
+      }
+      tools: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          total_quantity: number
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          total_quantity?: number
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          total_quantity?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
