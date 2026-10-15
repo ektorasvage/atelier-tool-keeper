@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Student = { id: string; full_name: string; student_number: string | null; email: string | null; phone: string | null; notes: string | null };
-export type Tool = { id: string; name: string; category: string | null; total_quantity: number; notes: string | null };
+export type Tool = { id: string; name: string; category: string | null; code: string | null; total_quantity: number; notes: string | null };
 export type Loan = {
   id: string; student_id: string; tool_id: string; quantity: number; loaned_at: string;
   due_date: string; returned_at: string | null; notes: string | null;
@@ -63,4 +63,19 @@ export function addDays(n: number) {
   const d = new Date();
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
+}
+
+/** School tool code format: ar + 5 digits, e.g. ar12345. */
+export function isValidToolCode(code: string) {
+  return /^ar\d{5}$/.test(code.trim());
+}
+
+/** Next free code suggestion (ar + 5 digits). */
+export function nextToolCode(tools: Pick<Tool, "code">[]) {
+  const used = new Set(tools.map((t) => t.code).filter(Boolean) as string[]);
+  for (let n = 1; n <= 99999; n++) {
+    const code = `ar${String(n).padStart(5, "0")}`;
+    if (!used.has(code)) return code;
+  }
+  return "";
 }

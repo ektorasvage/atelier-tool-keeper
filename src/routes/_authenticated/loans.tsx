@@ -101,18 +101,24 @@ function NewLoan() {
   const [student, setStudent] = useState<Student | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState({ full_name: "", student_number: "", email: "", phone: "" });
+  const [toolSearch, setToolSearch] = useState("");
   const [toolId, setToolId] = useState("");
   const [qty, setQty] = useState(1);
-  const [due, setDue] = useState(addDays(7));
+  const [due, setDue] = useState(addDays(2));
 
+  const q = search.trim().toLowerCase();
+  const amMatch = useMemo(
+    () => (q ? students.find((s) => (s.student_number ?? "").toLowerCase() === q) ?? null : null),
+    [q, students],
+  );
   const matches = useMemo(() => {
-    const q = search.trim().toLowerCase();
     if (!q) return [];
     return students
       .filter((s) => s.full_name.toLowerCase().includes(q) || (s.student_number ?? "").toLowerCase().includes(q))
       .slice(0, 6);
   }, [search, students]);
 
+  /** Ο αριθμός μητρώου ανοίγει απευθείας την καρτέλα δανεισμού του σπουδαστή. */
   function pick(s: Student) {
     setStudent(s);
     setIsNew(false);
@@ -123,7 +129,26 @@ function NewLoan() {
   function reset() {
     setStudent(null); setIsNew(false); setSearch("");
     setForm({ full_name: "", student_number: "", email: "", phone: "" });
-    setToolId(""); setQty(1); setDue(addDays(7));
+    setToolSearch(""); setToolId(""); setQty(1); setDue(addDays(2));
+  }
+
+  // Εργαλείο: αναζήτηση με κωδικό ή περιγραφή, ή επιλογή από τη λίστα αποθήκης.
+  const tq = toolSearch.trim().toLowerCase();
+  const toolMatches = useMemo(() => {
+    if (!tq) return [];
+    return tools
+      .filter((t) => t.name.toLowerCase().includes(tq) || (t.code ?? "").toLowerCase().includes(tq))
+      .slice(0, 8);
+  }, [tq, tools]);
+  const availableTools = useMemo(
+    () => tools.filter((t) => availability(t, loans) > 0),
+    [tools, loans],
+  );
+
+  function pickTool(t: Tool) {
+    setToolId(t.id);
+    setToolSearch("");
+    setQty(1);
   }
 
   const save = useMutation({
@@ -155,6 +180,7 @@ function NewLoan() {
 
   const selectedTool = tools.find((t) => t.id === toolId);
   const avail = selectedTool ? availability(selectedTool, loans) : 0;
+  const overStock = !!selectedTool && qty > avail;
   const hasStudent = isNew ? form.full_name.trim().length > 1 : !!student;
 
   return (
@@ -181,19 +207,28 @@ function NewLoan() {
           </div>
         ) : (
           <div className="relative">
-            <Input placeholder="Αναζήτηση ονόματος ή ΑΜ…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input placeholder="Αριθμός μητρώου ή όνομα…" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
             {search && (
               <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
-                {matches.map((s) => (
+                {amMatch && (
+                  <button className="block w-full border-b bg-accent px-3 py-2 text-left text-sm font-medium" onClick={() => pick(amMatch)}>
+                    {amMatch.full_name} <span className="font-mono text-muted-foreground">· {amMatch.student_number}</span>
+                    <span className="block text-xs text-muted-foreground">Ανοίγμα καρτέλας δανεισμού</span>
+                  </button>
+                )}
+                {matches.filter((s) => s.id !== amMatch?.id).map((s) => (
                   <button key={s.id} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent" onClick={() => pick(s)}>
                     {s.full_name} {s.student_number && <span className="font-mono text-muted-foreground">· {s.student_number}</span>}
                   </button>
                 ))}
+                {!amMatch && matches.length === 0 && (
+                  <p className="px-3 py-2 text-sm text-muted-foreground">Δεν βρέθηκε σπουδαστής.</p>
+                )}
                 <button
                   className="block w-full border-t px-3 py-2 text-left text-sm font-medium text-primary hover:bg-accent"
-                  onClick={() => { setIsNew(true); setForm({ full_name: search, student_number: "", email: "", phone: "" }); setSearch(""); }}
+                  onClick={() => { setIsNew(true); setForm({ full_name: "", student_number: amMatch ? "" : search, email: "", phone: "" }); setSearch(""); }}
                 >
-                  + Νέος σπουδαστής «{search}»
+                  + Νέος σπουδαστής
                 </button>
               </div>
             )}
@@ -203,18 +238,51 @@ function NewLoan() {
 
       <div className="mt-4 space-y-1.5">
         <Label htmlFor="tool">Εργαλείο</Label>
-        <select
-          id="tool"
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-          value={toolId}
-          onChange={(e) => { setToolId(e.target.value); setQty(1); }}
-        >
-          <option value="">— Επιλογή —</option>
-          {tools.map((t) => {
-            const a = availability(t, loans);
-            return <option key={t.id} value={t.id} disabled={a <= 0}>{t.name} ({a}/{t.total_quantity} διαθέσιμα)</option>;
-          })}
-        </select>
+        {selectedTool ? (
+          <div className="space-y-1 rounded-md border bg-background p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">
+                {selectedTool.code && <span className="mr-2 font-mono text-muted-foreground">{selectedTool.code}</span>}
+                {selectedTool.name}
+              </span>
+              <button className="text-xs text-muted-foreground hover:text-foreground" onClick={() => { setToolId(""); setQty(1); }}>Αλλαγή</button>
+            </div>
+            <p className="text-xs text-muted-foreground">Διαθέσιμα στην αποθήκη: <strong className={avail === 0 ? "text-destructive" : "text-success"}>{avail}</strong> από {selectedTool.total_quantity}</p>
+          </div>
+        ) : (
+          <div className="relative">
+            <Input id="tool" placeholder="Κωδικός (ar12345) ή περιγραφή…" value={toolSearch} onChange={(e) => setToolSearch(e.target.value)} />
+            {toolSearch && (
+              <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
+                {toolMatches.map((t) => {
+                  const a = availability(t, loans);
+                  return (
+                    <button key={t.id} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50" disabled={a <= 0} onClick={() => pickTool(t)}>
+                      {t.code && <span className="mr-2 font-mono text-muted-foreground">{t.code}</span>}
+                      {t.name} <span className="font-mono text-muted-foreground">({a} διαθέσιμα)</span>
+                    </button>
+                  );
+                })}
+                {toolMatches.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">Δεν βρέθηκε εργαλείο.</p>}
+              </div>
+            )}
+          </div>
+        )}
+        {tools.length > 0 && !selectedTool && (
+          <details className="rounded-md border bg-background">
+            <summary className="cursor-pointer px-3 py-2 text-sm text-muted-foreground">Λίστα αποθήκης ({availableTools.length} διαθέσιμα εργαλεία)</summary>
+            <ul className="max-h-64 overflow-y-auto divide-y">
+              {availableTools.map((t) => (
+                <li key={t.id}>
+                  <button className="block w-full px-3 py-2 text-left text-sm hover:bg-accent" onClick={() => pickTool(t)}>
+                    {t.code && <span className="mr-2 font-mono text-muted-foreground">{t.code}</span>}
+                    {t.name} <span className="font-mono text-muted-foreground">({availability(t, loans)} διαθέσιμα)</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {tools.length === 0 && <p className="text-xs text-muted-foreground">Προσθέστε πρώτα εργαλεία από τη σελίδα «Εργαλεία».</p>}
       </div>
 
@@ -228,10 +296,13 @@ function NewLoan() {
           <Input id="due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
         </div>
       </div>
+      {overStock && (
+        <p className="mt-2 text-sm text-destructive">Έχετε υπερβεί τα διαθέσιμα (διαθέσιμα στην αποθήκη: {avail}).</p>
+      )}
 
       <Button
         className="mt-5 w-full"
-        disabled={!hasStudent || !toolId || qty < 1 || qty > avail || !due || save.isPending}
+        disabled={!hasStudent || !toolId || qty < 1 || overStock || !due || save.isPending}
         onClick={() => save.mutate()}
       >
         Καταχώρηση δανεισμού
