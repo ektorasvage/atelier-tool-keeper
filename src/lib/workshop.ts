@@ -64,3 +64,18 @@ export function addDays(n: number) {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 }
+
+/** School tool code format: ar + 5 digits, e.g. ar12345. */
+export function isValidToolCode(code: string) {
+  return /^ar\d{5}$/.test(code.trim());
+}
+
+/** Next free code suggestion (ar + 5 digits). */
+export function nextToolCode(tools: Pick<Tool, "code">[]) {
+  const used = new Set(tools.map((t) => t.code).filter(Boolean) as string[]);
+  for (let n = 1; n <= 99999; n++) {
+    const code = `ar${String(n).padStart(5, "0")}`;
+    if (!used.has(code)) return code;
+  }
+  return "";
+}
