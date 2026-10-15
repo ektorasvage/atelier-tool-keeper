@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
-  addDays, availability, fmtDate, isOverdue, openLoansQuery, studentsQuery, toolsQuery, type Student,
+  addDays, availability, fmtDate, isOverdue, openLoansQuery, studentsQuery, toolsQuery, type Student, type Tool,
 } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/loans")({
