@@ -3,7 +3,7 @@ import { availability, isOverdue } from "./workshop";
 
 describe("availability", () => {
   it("subtracts quantities currently on loan", () => {
-    const tool = { id: "t1", name: "Κοπίδι", category: null, total_quantity: 15, notes: null };
+    const tool = { id: "t1", name: "Κοπίδι", category: null, code: null, total_quantity: 15, notes: null };
     expect(availability(tool, [{ tool_id: "t1", quantity: 3 }, { tool_id: "t2", quantity: 5 }, { tool_id: "t1", quantity: 2 }])).toBe(10);
   });
 });
