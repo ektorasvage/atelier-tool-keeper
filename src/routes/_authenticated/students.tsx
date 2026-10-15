@@ -39,7 +39,7 @@ function StudentsPage() {
 
   async function importFile(file: File) {
     const wb = XLSX.read(await file.arrayBuffer());
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]]);
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0] ?? ""]!);
     const existing = new Set(students.map((s) => s.student_number).filter(Boolean));
     const toInsert = rows
       .map((r) => {
@@ -57,9 +57,9 @@ function StudentsPage() {
         };
       })
       .filter((r) => r.full_name && !(r.student_number && existing.has(r.student_number)));
-    if (toInsert.length === 0) return toast.info("Δεν βρέθηκαν νέοι σπουδαστές στο αρχείο.");
+    if (toInsert.length === 0) { toast.info("Δεν βρέθηκαν νέοι σπουδαστές στο αρχείο."); return; }
     const { error } = await supabase.from("students").insert(toInsert);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success(`Προστέθηκαν ${toInsert.length} σπουδαστές`);
     qc.invalidateQueries({ queryKey: ["students"] });
   }

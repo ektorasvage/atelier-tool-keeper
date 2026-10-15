@@ -35,14 +35,14 @@ function StudentPage() {
       full_name: form.full_name.trim(), student_number: form.student_number.trim() || null,
       email: form.email.trim() || null, phone: form.phone.trim() || null, notes: form.notes.trim() || null,
     }).eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Αποθηκεύτηκε");
     qc.invalidateQueries();
   }
 
   async function markReturned(loanId: string) {
     const { error } = await supabase.from("loans").update({ returned_at: new Date().toISOString() }).eq("id", loanId);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["loans"] });
   }
 

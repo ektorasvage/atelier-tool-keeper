@@ -37,7 +37,7 @@ function Login() {
     if (mode === "in") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
-      if (error) return toast.error("Λάθος email ή κωδικός");
+      if (error) { toast.error("Λάθος email ή κωδικός"); return; }
       navigate({ to: "/loans" });
     } else {
       const { data, error } = await supabase.auth.signUp({
@@ -46,7 +46,7 @@ function Login() {
         options: { emailRedirectTo: `${window.location.origin}/loans` },
       });
       setBusy(false);
-      if (error) return toast.error(error.message);
+      if (error) { toast.error(error.message); return; }
       if (data.session) navigate({ to: "/loans" });
       else toast.success("Ελέγξτε το email σας για επιβεβαίωση του λογαριασμού.");
     }

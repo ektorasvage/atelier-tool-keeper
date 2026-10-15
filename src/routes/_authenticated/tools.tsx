@@ -23,23 +23,23 @@ function ToolsPage() {
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.from("tools").insert({ name: form.name.trim(), category: form.category.trim() || null, total_quantity: form.total_quantity });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setForm({ name: "", category: "", total_quantity: 1 });
     qc.invalidateQueries({ queryKey: ["tools"] });
   }
 
   async function setQty(t: Tool, n: number) {
     const out = t.total_quantity - availability(t, loans);
-    if (n < out) return toast.error(`Δανεισμένα αυτή τη στιγμή: ${out}`);
+    if (n < out) { toast.error(`Δανεισμένα αυτή τη στιγμή: ${out}`); return; }
     const { error } = await supabase.from("tools").update({ total_quantity: n }).eq("id", t.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["tools"] });
   }
 
   async function remove(t: Tool) {
     if (!confirm(`Διαγραφή «${t.name}»;`)) return;
     const { error } = await supabase.from("tools").delete().eq("id", t.id);
-    if (error) return toast.error("Δεν μπορεί να διαγραφεί, υπάρχει ιστορικό δανεισμών.");
+    if (error) { toast.error("Δεν μπορεί να διαγραφεί, υπάρχει ιστορικό δανεισμών."); return; }
     qc.invalidateQueries({ queryKey: ["tools"] });
   }
 
