@@ -58,7 +58,7 @@ function ToolsPage() {
   async function importFile(file: File) {
     try {
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf);
+      const wb = XLSX.read(buf, { codepage: 65001 });
       const sheetName = wb.SheetNames[0];
       const sheet = sheetName ? wb.Sheets[sheetName] : undefined;
       if (!sheet) { toast.error("Το αρχείο δεν έχει φύλλα."); return; }
