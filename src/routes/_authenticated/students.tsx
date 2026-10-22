@@ -9,7 +9,14 @@ import { Input } from "@/components/ui/input";
 import { openLoansQuery, studentsQuery } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/students")({
-  head: () => ({ meta: [{ title: "Σπουδαστές — Εργαστήριο Προπλασμάτων" }] }),
+  head: () => ({ meta: [
+    { title: "Σπουδαστές — Εργαστήριο Προπλασμάτων" },
+    { name: "description", content: "Κατάλογος σπουδαστών και στοιχεία επικοινωνίας για τους δανεισμούς εργαλείων του ΕΜΠ." },
+    { property: "og:title", content: "Σπουδαστές — Εργαστήριο Προπλασμάτων" },
+    { property: "og:description", content: "Καρτέλες σπουδαστών του Εργαστηρίου Προπλασμάτων ΕΜΠ." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   loader: ({ context }) =>
     Promise.all([context.queryClient.ensureQueryData(studentsQuery), context.queryClient.ensureQueryData(openLoansQuery)]),
   component: StudentsPage,

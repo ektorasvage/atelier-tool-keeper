@@ -9,7 +9,14 @@ import { Input } from "@/components/ui/input";
 import { availability, isValidToolCode, nextToolCode, openLoansQuery, toolsQuery, type Tool } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/tools")({
-  head: () => ({ meta: [{ title: "Εργαλεία — Εργαστήριο Προπλασμάτων" }] }),
+  head: () => ({ meta: [
+    { title: "Εργαλεία — Εργαστήριο Προπλασμάτων" },
+    { name: "description", content: "Αποθήκη εργαλείων, κωδικοί και διαθέσιμες ποσότητες του Εργαστηρίου Προπλασμάτων ΕΜΠ." },
+    { property: "og:title", content: "Εργαλεία — Εργαστήριο Προπλασμάτων" },
+    { property: "og:description", content: "Διαχείριση αποθέματος εργαλείων και εισαγωγή καταλόγου από Excel." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   loader: ({ context }) =>
     Promise.all([context.queryClient.ensureQueryData(toolsQuery), context.queryClient.ensureQueryData(openLoansQuery)]),
   component: ToolsPage,

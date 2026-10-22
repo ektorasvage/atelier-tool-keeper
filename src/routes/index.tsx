@@ -13,6 +13,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Είσοδος προσωπικού στο σύστημα δανεισμού εργαλείων της Σχολής Αρχιτεκτόνων ΕΜΠ." },
       { property: "og:title", content: "Δανεισμός Εργαλείων — Εργαστήριο Προπλασμάτων ΕΜΠ" },
       { property: "og:description", content: "Σύστημα δανεισμού εργαλείων σε σπουδαστές." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Login,

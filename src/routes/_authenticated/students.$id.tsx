@@ -11,7 +11,14 @@ import { Badge } from "@/components/ui/badge";
 import { fmtDate, isOverdue, studentLoansQuery, studentsQuery } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/students/$id")({
-  head: () => ({ meta: [{ title: "Καρτέλα σπουδαστή — Εργαστήριο Προπλασμάτων" }] }),
+  head: () => ({ meta: [
+    { title: "Καρτέλα σπουδαστή — Εργαστήριο Προπλασμάτων" },
+    { name: "description", content: "Στοιχεία επικοινωνίας και ιστορικό δανεισμών σπουδαστή στο Εργαστήριο Προπλασμάτων ΕΜΠ." },
+    { property: "og:title", content: "Καρτέλα σπουδαστή — Εργαστήριο Προπλασμάτων" },
+    { property: "og:description", content: "Αναλυτικό ιστορικό δανεισμών και επιστροφών ανά σπουδαστή." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   loader: ({ context, params }) =>
     Promise.all([context.queryClient.ensureQueryData(studentsQuery), context.queryClient.ensureQueryData(studentLoansQuery(params.id))]),
   component: StudentPage,
