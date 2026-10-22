@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availability, isOverdue } from "./workshop";
+import { availability, importQuantity, isOverdue, isValidToolCode, nextToolCode } from "./workshop";
 
 describe("availability", () => {
   it("subtracts quantities currently on loan", () => {
@@ -13,5 +13,25 @@ describe("isOverdue", () => {
     const today = new Date("2026-10-15T10:00:00Z");
     expect(isOverdue("2026-10-14", today)).toBe(true);
     expect(isOverdue("2026-10-15", today)).toBe(false);
+  });
+});
+
+describe("tool import rules", () => {
+  it("preserves zero stock rather than replacing it with one", () => {
+    expect(importQuantity(0)).toBe(0);
+    expect(importQuantity("0")).toBe(0);
+    expect(importQuantity("")).toBeNull();
+  });
+  it("rejects negative or fractional tool counts", () => {
+    expect(() => importQuantity(-1)).toThrow();
+    expect(() => importQuantity("1,5")).toThrow();
+  });
+  it("requires ar followed by exactly five digits", () => {
+    expect(isValidToolCode("ar12345")).toBe(true);
+    expect(isValidToolCode("ar1234")).toBe(false);
+    expect(isValidToolCode("ar123456")).toBe(false);
+  });
+  it("suggests a code that is not already used", () => {
+    expect(nextToolCode([{ code: "ar00001" }, { code: "ar00002" }])).toBe("ar00003");
   });
 });

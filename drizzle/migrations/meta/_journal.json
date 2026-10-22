@@ -15,6 +15,13 @@
       "when": 1792053423590,
       "tag": "0001_add_tool_code_and_reminder_log",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792661776558,
+      "tag": "0002_fix_tool_code_excel_upsert",
+      "breakpoints": true
     }
   ]
 }

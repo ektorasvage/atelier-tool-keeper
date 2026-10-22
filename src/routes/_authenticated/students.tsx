@@ -9,7 +9,14 @@ import { Input } from "@/components/ui/input";
 import { openLoansQuery, studentsQuery } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/students")({
-  head: () => ({ meta: [{ title: "Σπουδαστές — Εργαστήριο Προπλασμάτων" }] }),
+  head: () => ({ meta: [
+    { title: "Σπουδαστές — Εργαστήριο Προπλασμάτων" },
+    { name: "description", content: "Κατάλογος σπουδαστών και στοιχεία επικοινωνίας για τους δανεισμούς εργαλείων του ΕΜΠ." },
+    { property: "og:title", content: "Σπουδαστές — Εργαστήριο Προπλασμάτων" },
+    { property: "og:description", content: "Καρτέλες σπουδαστών του Εργαστηρίου Προπλασμάτων ΕΜΠ." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   loader: ({ context }) =>
     Promise.all([context.queryClient.ensureQueryData(studentsQuery), context.queryClient.ensureQueryData(openLoansQuery)]),
   component: StudentsPage,
@@ -38,8 +45,12 @@ function StudentsPage() {
   }, [q, students]);
 
   async function importFile(file: File) {
-    const wb = XLSX.read(await file.arrayBuffer());
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0] ?? ""]!);
+    try {
+    const wb = XLSX.read(await file.arrayBuffer(), { codepage: 65001 });
+    const sheetName = wb.SheetNames[0];
+    const sheet = sheetName ? wb.Sheets[sheetName] : undefined;
+    if (!sheet) { toast.error("Το αρχείο δεν έχει φύλλα."); return; }
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
     const existing = new Set(students.map((s) => s.student_number).filter(Boolean));
     const toInsert = rows
       .map((r) => {
@@ -62,6 +73,9 @@ function StudentsPage() {
     if (error) { toast.error(error.message); return; }
     toast.success(`Προστέθηκαν ${toInsert.length} σπουδαστές`);
     qc.invalidateQueries({ queryKey: ["students"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Δεν διαβάστηκε το αρχείο.");
+    }
   }
 
   return (

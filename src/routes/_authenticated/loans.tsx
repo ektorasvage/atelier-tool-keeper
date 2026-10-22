@@ -12,7 +12,14 @@ import {
 } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/loans")({
-  head: () => ({ meta: [{ title: "Δανεισμοί — Εργαστήριο Προπλασμάτων" }] }),
+  head: () => ({ meta: [
+    { title: "Δανεισμοί — Εργαστήριο Προπλασμάτων" },
+    { name: "description", content: "Ενεργοί δανεισμοί, επιστροφές και διαθεσιμότητα εργαλείων του Εργαστηρίου Προπλασμάτων ΕΜΠ." },
+    { property: "og:title", content: "Δανεισμοί — Εργαστήριο Προπλασμάτων" },
+    { property: "og:description", content: "Διαχείριση δανεισμών και επιστροφών εργαλείων σε σπουδαστές." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(openLoansQuery),
