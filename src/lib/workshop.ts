@@ -65,9 +65,14 @@ export function addDays(n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** School tool code format: ar + 5 digits, e.g. ar12345. */
-export function isValidToolCode(code: string) {
+/** Αριθμός μητρώου σπουδαστή: ar + 5 ψηφία, π.χ. ar12345. */
+export function isValidStudentCode(code: string) {
   return /^ar\d{5}$/.test(code.trim());
+}
+
+/** Κωδικός εργαλείου: αριθμός, με δυνατότητα παύλας μεταξύ ομάδων, π.χ. 123 ή 12-45. */
+export function isValidToolCode(code: string) {
+  return /^[0-9]+(-[0-9]+)*$/.test(code.trim());
 }
 
 /** Preserve zero stock in Excel; reject invalid or fractional quantities. */
@@ -78,12 +83,13 @@ export function importQuantity(value: unknown): number | null {
   return n;
 }
 
-/** Next free code suggestion (ar + 5 digits). */
+/** Πρόταση επόμενου ελεύθερου αριθμητικού κωδικού εργαλείου. */
 export function nextToolCode(tools: Pick<Tool, "code">[]) {
-  const used = new Set(tools.map((t) => t.code).filter(Boolean) as string[]);
-  for (let n = 1; n <= 99999; n++) {
-    const code = `ar${String(n).padStart(5, "0")}`;
-    if (!used.has(code)) return code;
+  const used = new Set(
+    tools.map((t) => t.code).filter((c) => c !== null && /^\d+$/.test(c)) as string[],
+  );
+  for (let n = 1; n <= 999999; n++) {
+    if (!used.has(String(n))) return String(n);
   }
   return "";
 }
