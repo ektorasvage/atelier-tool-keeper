@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { availability, isValidToolCode, nextToolCode, openLoansQuery, toolsQuery, type Tool } from "@/lib/workshop";
+import { availability, importQuantity, isValidToolCode, openLoansQuery, toolsQuery, type Tool } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/tools")({
   head: () => ({ meta: [
@@ -71,7 +71,7 @@ function ToolsPage() {
         for (const k of Object.keys(row)) if (keys.includes(norm(k))) return row[k];
         return null;
       };
-      const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(String(v).replace(",", ".").replace(/[^\d.-]/g, "")) || null);
+      const num = importQuantity;
       const str = (v: unknown) => (v === null || v === undefined ? null : String(v).trim() || null);
 
       const toInsert: { code: string | null; name: string; total_quantity: number }[] = [];
@@ -85,22 +85,18 @@ function ToolsPage() {
         const available = num(find(row, ["διαθεσιμα", "available", "διαθεσιμa"]));
         if (!name) { skipped++; continue; }
         const total = quantity ?? (available !== null && loaned !== null ? available + loaned : null) ?? available ?? 1;
-        toInsert.push({ code: code && isValidToolCode(code) ? code : code, name, total_quantity: Math.max(1, total) });
+        if (code && !isValidToolCode(code)) throw new Error(`Μη έγκυρος κωδικός «${code}»: απαιτείται ar και 5 ψηφία.`);
+        const existing = code ? tools.find((t) => t.code === code) : undefined;
+        if (existing && total < existing.total_quantity - availability(existing, loans)) {
+          throw new Error(`Το απόθεμα του «${name}» δεν μπορεί να είναι μικρότερο από τα ήδη δανεισμένα.`);
+        }
+        if (code && toInsert.some((t) => t.code === code)) throw new Error(`Ο κωδικός «${code}» υπάρχει δύο φορές στο αρχείο.`);
+        toInsert.push({ code, name, total_quantity: total });
       }
       if (toInsert.length === 0) { toast.error("Δεν βρέθηκαν εργαλεία (στήλη «Περιγραφή»)."); return; }
 
-      const withCode = toInsert.filter((t) => t.code);
-      if (withCode.length > 0) {
-        const { error } = await supabase
-          .from("tools")
-          .upsert(withCode, { onConflict: "code" });
-        if (error) { toast.error(`Εισαγωγή με κωδικό: ${error.message}`); return; }
-      }
-      const withoutCode = toInsert.filter((t) => !t.code);
-      if (withoutCode.length > 0) {
-        const { error } = await supabase.from("tools").insert(withoutCode);
-        if (error) { toast.error(`Εισαγωγή χωρίς κωδικό: ${error.message}`); return; }
-      }
+      const { error } = await supabase.from("tools").upsert(toInsert, { onConflict: "code" });
+      if (error) { toast.error(`Εισαγωγή: ${error.message}`); return; }
       toast.success(`Πέρασαν ${toInsert.length} εργαλεία${skipped ? `, παραλείφθηκαν ${skipped} χωρίς περιγραφή` : ""}.`);
       qc.invalidateQueries({ queryKey: ["tools"] });
     } catch (e) {

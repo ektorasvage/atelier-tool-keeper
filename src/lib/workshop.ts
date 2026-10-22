@@ -70,6 +70,14 @@ export function isValidToolCode(code: string) {
   return /^ar\d{5}$/.test(code.trim());
 }
 
+/** Preserve zero stock in Excel; reject invalid or fractional quantities. */
+export function importQuantity(value: unknown): number | null {
+  if (value === null || value === undefined || String(value).trim() === "") return null;
+  const n = Number(String(value).trim().replace(",", "."));
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error("Η ποσότητα πρέπει να είναι ακέραιος αριθμός, τουλάχιστον 0.");
+  return n;
+}
+
 /** Next free code suggestion (ar + 5 digits). */
 export function nextToolCode(tools: Pick<Tool, "code">[]) {
   const used = new Set(tools.map((t) => t.code).filter(Boolean) as string[]);

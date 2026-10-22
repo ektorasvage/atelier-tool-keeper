@@ -12,3 +12,4 @@
 ## Architecture rules
 - Data access uses the browser Cloud client under `_authenticated` routes with RLS allowing any signed-in user (all users are lab staff); why: simple staff-only app, no per-user ownership.
 - Loan availability is enforced by a DB trigger (`check_loan_availability`) and mirrored in `src/lib/workshop.ts`; why: prevents over-lending even with concurrent staff.
+- Tool Excel imports validate all rows before one atomic upsert, backed by a non-partial unique code index; why: prevents partial imports and allows existing codes to update through the Cloud client.
