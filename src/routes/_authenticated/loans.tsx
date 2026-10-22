@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
-  addDays, availability, fmtDate, isOverdue, openLoansQuery, studentsQuery, toolsQuery, type Student, type Tool,
+  addDays, availability, fmtDate, isOverdue, isValidStudentCode, openLoansQuery, studentsQuery, toolsQuery, type Student, type Tool,
 } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/loans")({
@@ -163,9 +163,11 @@ function NewLoan() {
       let sid = student?.id;
       const contact = { email: form.email.trim() || null, phone: form.phone.trim() || null };
       if (isNew) {
+        const am = form.student_number.trim();
+        if (am && !isValidStudentCode(am)) throw new Error("Ο αριθμός μητρώου πρέπει να είναι ar και 5 νούμερα (π.χ. ar12345).");
         const { data, error } = await supabase
           .from("students")
-          .insert({ full_name: form.full_name.trim(), student_number: form.student_number.trim() || null, ...contact })
+          .insert({ full_name: form.full_name.trim(), student_number: am || null, ...contact })
           .select("id").single();
         if (error) throw new Error(error.message.includes("duplicate") ? "Υπάρχει ήδη σπουδαστής με αυτόν τον αριθμό μητρώου" : error.message);
         sid = data.id;
