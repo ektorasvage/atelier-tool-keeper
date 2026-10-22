@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS tools_code_upsert_key ON public.tools (code);
