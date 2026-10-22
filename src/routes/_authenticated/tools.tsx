@@ -53,8 +53,9 @@ function ToolsPage() {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(buf);
       const sheetName = wb.SheetNames[0];
-      if (!sheetName) { toast.error("Το αρχείο δεν έχει φύλλα."); return; }
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[sheetName], { defval: null });
+      const sheet = sheetName ? wb.Sheets[sheetName] : undefined;
+      if (!sheet) { toast.error("Το αρχείο δεν έχει φύλλα."); return; }
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: null });
       if (rows.length === 0) { toast.error("Το αρχείο δεν έχει γραμμές."); return; }
 
       const norm = (s: string) =>

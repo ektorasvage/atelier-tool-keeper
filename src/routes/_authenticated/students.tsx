@@ -38,8 +38,12 @@ function StudentsPage() {
   }, [q, students]);
 
   async function importFile(file: File) {
+    try {
     const wb = XLSX.read(await file.arrayBuffer());
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0] ?? ""]!);
+    const sheetName = wb.SheetNames[0];
+    const sheet = sheetName ? wb.Sheets[sheetName] : undefined;
+    if (!sheet) { toast.error("Το αρχείο δεν έχει φύλλα."); return; }
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
     const existing = new Set(students.map((s) => s.student_number).filter(Boolean));
     const toInsert = rows
       .map((r) => {
@@ -62,6 +66,9 @@ function StudentsPage() {
     if (error) { toast.error(error.message); return; }
     toast.success(`Προστέθηκαν ${toInsert.length} σπουδαστές`);
     qc.invalidateQueries({ queryKey: ["students"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Δεν διαβάστηκε το αρχείο.");
+    }
   }
 
   return (
