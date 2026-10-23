@@ -17,7 +17,7 @@ function must<T>(r: { data: T | null; error: { message: string } | null }): T {
 
 export const studentsQuery = queryOptions({
   queryKey: ["students"],
-  queryFn: async () => must(await supabase.from("students").select("*").order("full_name")) as Student[],
+  queryFn: async () => must(await supabase.from("students").select("*").order("last_name").order("first_name")) as Student[],
 });
 
 export const toolsQuery = queryOptions({
