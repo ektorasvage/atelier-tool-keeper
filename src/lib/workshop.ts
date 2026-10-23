@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Student = { id: string; full_name: string; student_number: string | null; email: string | null; phone: string | null; notes: string | null };
+export type Student = { id: string; full_name: string; first_name: string | null; last_name: string | null; student_number: string | null; email: string | null; phone: string | null; notes: string | null };
 export type Tool = { id: string; name: string; category: string | null; code: string | null; total_quantity: number; notes: string | null };
 export type Loan = {
   id: string; student_id: string; tool_id: string; quantity: number; loaned_at: string;
