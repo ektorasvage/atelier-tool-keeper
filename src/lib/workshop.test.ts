@@ -44,3 +44,15 @@ describe("code formats", () => {
     expect(isValidStudentCode("12345")).toBe(false);
   });
 });
+
+describe("student deletion", () => {
+  it("allows deleting a student with no loans", () => {
+    expect(canDeleteStudent([])).toBe(true);
+  });
+  it("allows deleting a student whose loans were all returned", () => {
+    expect(canDeleteStudent([{ returned_at: "2026-10-01T10:00:00Z" }])).toBe(true);
+  });
+  it("blocks deleting a student with a loan still out", () => {
+    expect(canDeleteStudent([{ returned_at: "2026-10-01T10:00:00Z" }, { returned_at: null }])).toBe(false);
+  });
+});
