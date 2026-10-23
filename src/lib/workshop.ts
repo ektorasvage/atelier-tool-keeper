@@ -93,3 +93,8 @@ export function nextToolCode(tools: Pick<Tool, "code">[]) {
   }
   return "";
 }
+
+/** Ένας σπουδαστής διαγράφεται μόνο όταν δεν έχει κανέναν ενεργό δανεισμό. */
+export function canDeleteStudent(loans: Pick<Loan, "returned_at">[]) {
+  return loans.every((l) => l.returned_at !== null);
+}
