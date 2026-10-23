@@ -107,7 +107,7 @@ function NewLoan() {
   const [search, setSearch] = useState("");
   const [student, setStudent] = useState<Student | null>(null);
   const [isNew, setIsNew] = useState(false);
-  const [form, setForm] = useState({ full_name: "", student_number: "", email: "", phone: "" });
+  const [form, setForm] = useState({ first_name: "", last_name: "", student_number: "", email: "", phone: "" });
   const [toolSearch, setToolSearch] = useState("");
   const [toolId, setToolId] = useState("");
   const [qty, setQty] = useState(1);
@@ -129,13 +129,13 @@ function NewLoan() {
   function pick(s: Student) {
     setStudent(s);
     setIsNew(false);
-    setForm({ full_name: s.full_name, student_number: s.student_number ?? "", email: s.email ?? "", phone: s.phone ?? "" });
+    setForm({ first_name: s.first_name ?? "", last_name: s.last_name ?? "", student_number: s.student_number ?? "", email: s.email ?? "", phone: s.phone ?? "" });
     setSearch("");
   }
 
   function reset() {
     setStudent(null); setIsNew(false); setSearch("");
-    setForm({ full_name: "", student_number: "", email: "", phone: "" });
+    setForm({ first_name: "", last_name: "", student_number: "", email: "", phone: "" });
     setToolSearch(""); setToolId(""); setQty(1); setDue(addDays(2));
   }
 
@@ -167,7 +167,7 @@ function NewLoan() {
         if (am && !isValidStudentCode(am)) throw new Error("Ο αριθμός μητρώου πρέπει να είναι ar και 5 νούμερα (π.χ. ar12345).");
         const { data, error } = await supabase
           .from("students")
-          .insert({ full_name: form.full_name.trim(), student_number: am || null, ...contact })
+          .insert({ full_name: `${form.last_name.trim()} ${form.first_name.trim()}`, first_name: form.first_name.trim(), last_name: form.last_name.trim(), student_number: am || null, ...contact })
           .select("id").single();
         if (error) throw new Error(error.message.includes("duplicate") ? "Υπάρχει ήδη σπουδαστής με αυτόν τον αριθμό μητρώου" : error.message);
         sid = data.id;
@@ -190,7 +190,7 @@ function NewLoan() {
   const selectedTool = tools.find((t) => t.id === toolId);
   const avail = selectedTool ? availability(selectedTool, loans) : 0;
   const overStock = !!selectedTool && qty > avail;
-  const hasStudent = isNew ? form.full_name.trim().length > 1 : !!student;
+  const hasStudent = isNew ? (form.first_name.trim() && form.last_name.trim()).length > 0 : !!student;
 
   return (
     <section className="bg-mat h-fit rounded-lg border bg-card p-5">
@@ -206,7 +206,8 @@ function NewLoan() {
             </div>
             {isNew && (
               <>
-                <Input placeholder="Ονοματεπώνυμο *" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+                <Input placeholder="Όνομα *" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />
+                <Input placeholder="Επώνυμο *" value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />
                 <Input placeholder="Αριθμός μητρώου" value={form.student_number} onChange={(e) => setForm({ ...form, student_number: e.target.value })} />
               </>
             )}
@@ -235,7 +236,7 @@ function NewLoan() {
                 )}
                 <button
                   className="block w-full border-t px-3 py-2 text-left text-sm font-medium text-primary hover:bg-accent"
-                  onClick={() => { setIsNew(true); setForm({ full_name: "", student_number: amMatch ? "" : search, email: "", phone: "" }); setSearch(""); }}
+                  onClick={() => { setIsNew(true); setForm({ first_name: "", last_name: "", student_number: amMatch ? "" : search, email: "", phone: "" }); setSearch(""); }}
                 >
                   + Νέος σπουδαστής
                 </button>

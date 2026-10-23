@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { openLoansQuery, studentsQuery } from "@/lib/workshop";
+import { isValidStudentCode, openLoansQuery, studentsQuery } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/students")({
   head: () => ({ meta: [
@@ -38,10 +38,28 @@ function StudentsPage() {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const empty = { student_number: "", first_name: "", last_name: "", email: "", phone: "" };
+  const [form, setForm] = useState(empty);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const am = form.student_number.trim();
+    const first_name = form.first_name.trim();
+    const last_name = form.last_name.trim();
+    if (am && !isValidStudentCode(am)) { toast.error("Ο ΑΜ πρέπει να είναι ar και 5 νούμερα (π.χ. ar12345)."); return; }
+    const { error } = await supabase.from("students").insert({
+      full_name: `${last_name} ${first_name}`, first_name, last_name, student_number: am || null,
+      email: form.email.trim() || null, phone: form.phone.trim() || null,
+    });
+    if (error) { toast.error(error.message.includes("duplicate") ? "Υπάρχει ήδη σπουδαστής με αυτόν τον ΑΜ." : error.message); return; }
+    toast.success("Ο σπουδαστής προστέθηκε");
+    setForm(empty);
+    qc.invalidateQueries({ queryKey: ["students"] });
+  }
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? students.filter((x) => x.full_name.toLowerCase().includes(s) || (x.student_number ?? "").includes(s)) : students;
+    return s ? students.filter((x) => x.full_name.toLowerCase().includes(s) || (x.email ?? "").toLowerCase().includes(s) || (x.student_number ?? "").includes(s)) : students;
   }, [q, students]);
 
   async function importFile(file: File) {
@@ -54,14 +72,17 @@ function StudentsPage() {
     const existing = new Set(students.map((s) => s.student_number).filter(Boolean));
     const toInsert = rows
       .map((r) => {
-        let full_name = pickCol(r, ["ονοματεπωνυμο", "fullname", "name"]);
-        if (!full_name) {
-          const last = pickCol(r, ["επωνυμο", "surname", "lastname"]);
-          const first = pickCol(r, ["ονομα", "firstname"]);
-          full_name = `${last} ${first}`.trim();
+        let last_name = pickCol(r, ["επωνυμο", "surname", "lastname"]);
+        let first_name = pickCol(r, ["ονομα", "firstname"]);
+        const whole = pickCol(r, ["ονοματεπωνυμο", "fullname"]);
+        if (whole && !last_name && !first_name) {
+          const [l = "", ...rest] = whole.split(/\s+/);
+          last_name = l; first_name = rest.join(" ");
         }
         return {
-          full_name,
+          full_name: `${last_name} ${first_name}`.trim(),
+          first_name: first_name || null,
+          last_name: last_name || null,
           student_number: pickCol(r, ["αμ", "μητρωο", "αριθμος", "studentnumber", "id"]) || null,
           email: pickCol(r, ["email", "mail"]) || null,
           phone: pickCol(r, ["κινητο", "τηλεφωνο", "phone", "mobile"]) || null,
@@ -91,28 +112,37 @@ function StudentsPage() {
           <Button variant="outline" onClick={() => fileRef.current?.click()}>Εισαγωγή Excel</Button>
         </div>
       </div>
+      <form onSubmit={add} className="bg-mat mb-4 flex flex-wrap items-end gap-2 rounded-lg border bg-card p-4">
+        <Input placeholder="ΑΜ (ar12345)" value={form.student_number} onChange={(e) => setForm({ ...form, student_number: e.target.value })} className="w-32" />
+        <Input required placeholder="Όνομα *" value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} className="w-40" />
+        <Input required placeholder="Επώνυμο *" value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} className="w-44" />
+        <Input type="email" placeholder="Mail" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-52" />
+        <Input type="tel" placeholder="Κινητό τηλέφωνο" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-40" />
+        <Button type="submit">Προσθήκη</Button>
+      </form>
       <p className="mb-4 text-xs text-muted-foreground">
-        Το Excel πρέπει να έχει στήλες όπως: Ονοματεπώνυμο (ή Επώνυμο / Όνομα), ΑΜ, Email, Κινητό. Όσοι υπάρχουν ήδη (ίδιος ΑΜ) παραλείπονται.
+        Το Excel πρέπει να έχει στήλες όπως: ΑΜ, Όνομα, Επώνυμο, Mail, Κινητό. Όσοι υπάρχουν ήδη (ίδιος ΑΜ) παραλείπονται.
       </p>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-muted-foreground">
-            <tr><th className="p-3">Ονοματεπώνυμο</th><th className="p-3">ΑΜ</th><th className="p-3">Email</th><th className="p-3">Κινητό</th><th className="p-3 text-right">Ενεργοί</th></tr>
+            <tr><th className="p-3">ΑΜ</th><th className="p-3">Όνομα</th><th className="p-3">Επώνυμο</th><th className="p-3">Mail</th><th className="p-3">Κινητό τηλέφωνο</th><th className="p-3 text-right">Ενεργοί</th></tr>
           </thead>
           <tbody className="divide-y">
             {shown.map((s) => {
               const open = loans.filter((l) => l.student_id === s.id).length;
               return (
                 <tr key={s.id} className="hover:bg-muted/50">
-                  <td className="p-3"><Link to="/students/$id" params={{ id: s.id }} className="font-medium hover:underline">{s.full_name}</Link></td>
                   <td className="p-3 font-mono">{s.student_number}</td>
+                  <td className="p-3"><Link to="/students/$id" params={{ id: s.id }} className="font-medium hover:underline">{s.first_name ?? ""}</Link></td>
+                  <td className="p-3"><Link to="/students/$id" params={{ id: s.id }} className="font-medium hover:underline">{s.last_name ?? s.full_name}</Link></td>
                   <td className="p-3">{s.email}</td>
                   <td className="p-3">{s.phone}</td>
                   <td className="p-3 text-right font-mono">{open || ""}</td>
                 </tr>
               );
             })}
-            {shown.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">Δεν βρέθηκαν σπουδαστές. Προστίθενται κατά τον πρώτο δανεισμό ή με εισαγωγή Excel.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">Δεν βρέθηκαν σπουδαστές. Προστίθενται κατά τον πρώτο δανεισμό ή με εισαγωγή Excel.</td></tr>}
           </tbody>
         </table>
       </div>

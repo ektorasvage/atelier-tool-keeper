@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availability, importQuantity, isOverdue, isValidToolCode, nextToolCode } from "./workshop";
+import { availability, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode } from "./workshop";
 
 describe("availability", () => {
   it("subtracts quantities currently on loan", () => {
@@ -26,12 +26,21 @@ describe("tool import rules", () => {
     expect(() => importQuantity(-1)).toThrow();
     expect(() => importQuantity("1,5")).toThrow();
   });
-  it("requires ar followed by exactly five digits", () => {
-    expect(isValidToolCode("ar12345")).toBe(true);
-    expect(isValidToolCode("ar1234")).toBe(false);
-    expect(isValidToolCode("ar123456")).toBe(false);
-  });
   it("suggests a code that is not already used", () => {
-    expect(nextToolCode([{ code: "ar00001" }, { code: "ar00002" }])).toBe("ar00003");
+    expect(nextToolCode([{ code: "1" }, { code: "2" }, { code: "5-1" }])).toBe("3");
+  });
+});
+
+describe("code formats", () => {
+  it("tool codes are numbers with optional hyphens", () => {
+    expect(isValidToolCode("123")).toBe(true);
+    expect(isValidToolCode("12-45")).toBe(true);
+    expect(isValidToolCode("ar12345")).toBe(false);
+    expect(isValidToolCode("12-")).toBe(false);
+  });
+  it("student AM is ar followed by exactly five digits", () => {
+    expect(isValidStudentCode("ar12345")).toBe(true);
+    expect(isValidStudentCode("ar1234")).toBe(false);
+    expect(isValidStudentCode("12345")).toBe(false);
   });
 });
