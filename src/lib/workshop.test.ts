@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availability, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode } from "./workshop";
+import { availability, canDeleteStudent, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode } from "./workshop";
 
 describe("availability", () => {
   it("subtracts quantities currently on loan", () => {

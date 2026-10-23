@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { fmtDate, isOverdue, isValidStudentCode, studentLoansQuery, studentsQuery } from "@/lib/workshop";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { canDeleteStudent, fmtDate, isOverdue, isValidStudentCode, studentLoansQuery, studentsQuery } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/students/$id")({
   head: () => ({ meta: [
@@ -29,13 +40,19 @@ function StudentPage() {
   const { data: students } = useSuspenseQuery(studentsQuery);
   const { data: loans } = useSuspenseQuery(studentLoansQuery(id));
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const s = students.find((x) => x.id === id);
   const [form, setForm] = useState({
     first_name: s?.first_name ?? "", last_name: s?.last_name ?? "", student_number: s?.student_number ?? "",
     email: s?.email ?? "", phone: s?.phone ?? "", notes: s?.notes ?? "",
   });
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (!s) return <p>Ο σπουδαστής δεν βρέθηκε. <Link to="/students" className="underline">Πίσω</Link></p>;
+
+  const deletable = canDeleteStudent(loans);
+  const historyCount = loans.length;
 
   async function save() {
     if (!form.first_name.trim() || !form.last_name.trim()) { toast.error("Συμπληρώστε όνομα και επώνυμο."); return; }
@@ -56,6 +73,20 @@ function StudentPage() {
     qc.invalidateQueries({ queryKey: ["loans"] });
   }
 
+  async function remove() {
+    if (!deletable) { toast.error("Ο σπουδαστής έχει εργαλεία που δεν έχουν επιστραφεί."); return; }
+    setDeleting(true);
+    if (historyCount > 0) {
+      const { error: loanErr } = await supabase.from("loans").delete().eq("student_id", id);
+      if (loanErr) { toast.error("Δεν μπορεί να διαγραφεί το ιστορικό δανεισμών."); setDeleting(false); return; }
+    }
+    const { error } = await supabase.from("students").delete().eq("id", id);
+    if (error) { toast.error("Δεν μπορεί να διαγραφεί ο σπουδαστής."); setDeleting(false); return; }
+    toast.success("Ο σπουδαστής διαγράφηκε");
+    qc.invalidateQueries();
+    await navigate({ to: "/students" });
+  }
+
   return (
     <div className="grid gap-8 lg:grid-cols-[340px_1fr]">
       <section className="h-fit rounded-lg border bg-card p-5">
@@ -73,6 +104,37 @@ function StudentPage() {
             <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
           <Button className="w-full" onClick={save}>Αποθήκευση</Button>
+        </div>
+
+        <div className="mt-5 border-t pt-4">
+          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" className="w-full text-destructive border-destructive/40 hover:bg-destructive/10" disabled={!deletable}>
+                Διαγραφή σπουδαστή
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Διαγραφή «{s.full_name}»;</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {historyCount > 0
+                    ? `Η διαγραφή είναι οριστική και θα διαγράψει μαζί τα ${historyCount} δανεισμό(-ους) του από το ιστορικό.`
+                    : "Η διαγραφή είναι οριστική."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Ακύρωση</AlertDialogCancel>
+                <AlertDialogAction onClick={remove} disabled={deleting}>
+                  {deleting ? "Διαγραφή…" : "Διαγραφή"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          {!deletable && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Δεν μπορεί να διαγραφεί όσο έχει εργαλεία που δεν έχουν επιστραφεί.
+            </p>
+          )}
         </div>
       </section>
       <section>
