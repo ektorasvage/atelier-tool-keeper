@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availability, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode } from "./workshop";
+import { availability, canDeleteStudent, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode } from "./workshop";
 
 describe("availability", () => {
   it("subtracts quantities currently on loan", () => {
@@ -42,5 +42,17 @@ describe("code formats", () => {
     expect(isValidStudentCode("ar12345")).toBe(true);
     expect(isValidStudentCode("ar1234")).toBe(false);
     expect(isValidStudentCode("12345")).toBe(false);
+  });
+});
+
+describe("student deletion", () => {
+  it("allows deleting a student with no loans", () => {
+    expect(canDeleteStudent([])).toBe(true);
+  });
+  it("allows deleting a student whose loans were all returned", () => {
+    expect(canDeleteStudent([{ returned_at: "2026-10-01T10:00:00Z" }])).toBe(true);
+  });
+  it("blocks deleting a student with a loan still out", () => {
+    expect(canDeleteStudent([{ returned_at: "2026-10-01T10:00:00Z" }, { returned_at: null }])).toBe(false);
   });
 });
