@@ -101,8 +101,10 @@ export type Database = {
         Row: {
           created_at: string
           email: string | null
+          first_name: string | null
           full_name: string
           id: string
+          last_name: string | null
           notes: string | null
           phone: string | null
           student_number: string | null
@@ -110,8 +112,10 @@ export type Database = {
         Insert: {
           created_at?: string
           email?: string | null
+          first_name?: string | null
           full_name: string
           id?: string
+          last_name?: string | null
           notes?: string | null
           phone?: string | null
           student_number?: string | null
@@ -119,8 +123,10 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string | null
+          first_name?: string | null
           full_name?: string
           id?: string
+          last_name?: string | null
           notes?: string | null
           phone?: string | null
           student_number?: string | null
