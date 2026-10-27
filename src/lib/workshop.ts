@@ -98,3 +98,15 @@ export function nextToolCode(tools: Pick<Tool, "code">[]) {
 export function canDeleteStudent(loans: Pick<Loan, "returned_at">[]) {
   return loans.every((l) => l.returned_at !== null);
 }
+
+/** Ενεργοί δανεισμοί ενός σπουδαστή, κατά σειρά προθεσμίας. */
+export function openLoansFor<T extends Pick<Loan, "student_id" | "returned_at" | "due_date">>(
+  studentId: string | null | undefined,
+  loans: T[],
+) {
+  if (!studentId) return [];
+  return loans
+    .filter((l) => l.student_id === studentId && l.returned_at === null)
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
+}
+
