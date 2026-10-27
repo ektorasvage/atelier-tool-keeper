@@ -119,6 +119,31 @@ function LoansPage() {
   );
 }
 
+function LoanRow({ l, ret }: { l: Loan; ret: ReturnType<typeof useMutation<void, Error, string>> }) {
+  const late = isOverdue(l.due_date);
+  return (
+    <li className="flex flex-wrap items-center gap-3 p-4">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">
+          {l.tools?.name} <span className="font-mono text-sm text-muted-foreground">×{l.quantity}</span>
+        </p>
+        <p className="text-sm text-muted-foreground">
+          <Link to="/students/$id" params={{ id: l.student_id }} className="text-foreground underline-offset-2 hover:underline">
+            {l.students?.full_name}
+          </Link>
+          {l.students?.student_number && <span className="font-mono"> · {l.students.student_number}</span>}
+          {l.students?.phone && <span> · {l.students.phone}</span>}
+        </p>
+      </div>
+      <div className="text-right text-sm">
+        <p className="text-muted-foreground">από {fmtDate(l.loaned_at)}</p>
+        {late ? <Badge variant="destructive">Λήξη {fmtDate(l.due_date)}</Badge> : <p>έως <strong>{fmtDate(l.due_date)}</strong></p>}
+      </div>
+      <Button size="sm" variant="outline" disabled={ret.isPending} onClick={() => ret.mutate(l.id)}>Επιστροφή</Button>
+    </li>
+  );
+}
+
 function NewLoan() {
   const qc = useQueryClient();
   const { data: students } = useSuspenseQuery(studentsQuery);
