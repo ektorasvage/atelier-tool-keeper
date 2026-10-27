@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
-  addDays, availability, fmtDate, isOverdue, isValidStudentCode, openLoansQuery, studentsQuery, toolsQuery, type Loan, type Student, type Tool,
+  addDays, availability, fmtDate, isOverdue, isValidStudentCode, openLoansFor, openLoansQuery, studentsQuery, toolsQuery, type Loan, type Student, type Tool,
 } from "@/lib/workshop";
+
 
 export const Route = createFileRoute("/_authenticated/loans")({
   head: () => ({ meta: [
@@ -159,7 +160,12 @@ function NewLoan() {
   const [qty, setQty] = useState(1);
   const [due, setDue] = useState(addDays(2));
 
+  /** Ό,τι έχει ήδη στα χέρια του ο σπουδαστής — εμφανίζεται πριν την επιλογή εργαλείου. */
+  const studentLoans = useMemo(() => openLoansFor(student?.id, loans), [student, loans]);
+  const studentUnits = studentLoans.reduce((s, l) => s + l.quantity, 0);
+
   const q = search.trim().toLowerCase();
+
   const amMatch = useMemo(
     () => (q ? students.find((s) => (s.student_number ?? "").toLowerCase() === q) ?? null : null),
     [q, students],
@@ -292,8 +298,31 @@ function NewLoan() {
         )}
       </div>
 
+      {student && studentLoans.length > 0 && (
+        <div className="mt-3 rounded-md border bg-muted/50 p-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Έχει ήδη δανεισμένα: {studentUnits} {studentUnits === 1 ? "τεμάχιο" : "τεμάχια"} σε {studentLoans.length} {studentLoans.length === 1 ? "εργαλείο" : "εργαλεία"}
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {studentLoans.map((l) => (
+              <li key={l.id} className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate">
+                  {l.tools?.name} <span className="font-mono text-xs text-muted-foreground">×{l.quantity}</span>
+                </span>
+                {isOverdue(l.due_date) ? (
+                  <Badge variant="destructive" className="shrink-0">Εκπρόθεσμο</Badge>
+                ) : (
+                  <span className="shrink-0 text-xs text-muted-foreground">έως {fmtDate(l.due_date)}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="mt-4 space-y-1.5">
         <Label htmlFor="tool">Εργαλείο</Label>
+
         {selectedTool ? (
           <div className="space-y-1 rounded-md border bg-background p-3">
             <div className="flex items-center justify-between">
