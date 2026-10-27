@@ -33,8 +33,25 @@ function LoansPage() {
   const { data: loans } = useSuspenseQuery(openLoansQuery);
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"all" | "overdue">("all");
+  const [sort, setSort] = useState<"due" | "student">("due");
   const shown = filter === "overdue" ? loans.filter((l) => isOverdue(l.due_date)) : loans;
   const overdueCount = loans.filter((l) => isOverdue(l.due_date)).length;
+
+  /** Ομαδοποίηση ανά σπουδαστή, αλφαβητικά με επώνυμο και όνομα. */
+  const byStudent = useMemo(() => {
+    const groups = new Map<string, typeof shown>();
+    for (const l of shown) {
+      const arr = groups.get(l.student_id) ?? [];
+      arr.push(l);
+      groups.set(l.student_id, arr);
+    }
+    return [...groups.entries()]
+      .map(([sid, arr]) => ({ sid, student: arr[0]?.students, loans: arr }))
+      .sort((a, b) =>
+        (a.student?.last_name ?? a.student?.full_name ?? "").localeCompare(b.student?.last_name ?? b.student?.full_name ?? "", "el") ||
+        (a.student?.first_name ?? "").localeCompare(b.student?.first_name ?? "", "el"),
+      );
+  }, [shown]);
 
   const ret = useMutation({
     mutationFn: async (id: string) => {
