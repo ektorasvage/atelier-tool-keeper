@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
-  addDays, availability, fmtDate, isOverdue, isValidStudentCode, openLoansQuery, studentsQuery, toolsQuery, type Student, type Tool,
+  addDays, availability, fmtDate, isOverdue, isValidStudentCode, openLoansQuery, studentsQuery, toolsQuery, type Loan, type Student, type Tool,
 } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/loans")({
@@ -33,8 +33,25 @@ function LoansPage() {
   const { data: loans } = useSuspenseQuery(openLoansQuery);
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"all" | "overdue">("all");
+  const [sort, setSort] = useState<"due" | "student">("due");
   const shown = filter === "overdue" ? loans.filter((l) => isOverdue(l.due_date)) : loans;
   const overdueCount = loans.filter((l) => isOverdue(l.due_date)).length;
+
+  /** Ομαδοποίηση ανά σπουδαστή, αλφαβητικά με επώνυμο και όνομα. */
+  const byStudent = useMemo(() => {
+    const groups = new Map<string, typeof shown>();
+    for (const l of shown) {
+      const arr = groups.get(l.student_id) ?? [];
+      arr.push(l);
+      groups.set(l.student_id, arr);
+    }
+    return [...groups.entries()]
+      .map(([sid, arr]) => ({ sid, student: arr[0]?.students, loans: arr }))
+      .sort((a, b) =>
+        (a.student?.last_name ?? a.student?.full_name ?? "").localeCompare(b.student?.last_name ?? b.student?.full_name ?? "", "el") ||
+        (a.student?.first_name ?? "").localeCompare(b.student?.first_name ?? "", "el"),
+      );
+  }, [shown]);
 
   const ret = useMutation({
     mutationFn: async (id: string) => {
@@ -59,42 +76,71 @@ function LoansPage() {
               {loans.length} ενεργοί · <span className="text-destructive">{overdueCount} εκπρόθεσμοι</span>
             </p>
           </div>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <Button size="sm" variant={filter === "all" ? "default" : "outline"} onClick={() => setFilter("all")}>Όλοι</Button>
             <Button size="sm" variant={filter === "overdue" ? "destructive" : "outline"} onClick={() => setFilter("overdue")}>Εκπρόθεσμοι</Button>
+            <span className="mx-1 w-px self-stretch bg-border" />
+            <Button size="sm" variant={sort === "due" ? "default" : "outline"} onClick={() => setSort("due")}>Κατά προθεσμία</Button>
+            <Button size="sm" variant={sort === "student" ? "default" : "outline"} onClick={() => setSort("student")}>Κατά σπουδαστή</Button>
           </div>
         </div>
         <div className="overflow-hidden rounded-lg border bg-card">
           {shown.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">Δεν υπάρχουν δανεισμοί.</p>}
-          <ul className="divide-y">
-            {shown.map((l) => {
-              const late = isOverdue(l.due_date);
-              return (
-                <li key={l.id} className="flex flex-wrap items-center gap-3 p-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      {l.tools?.name} <span className="font-mono text-sm text-muted-foreground">×{l.quantity}</span>
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      <Link to="/students/$id" params={{ id: l.student_id }} className="text-foreground underline-offset-2 hover:underline">
-                        {l.students?.full_name}
-                      </Link>
-                      {l.students?.student_number && <span className="font-mono"> · {l.students.student_number}</span>}
-                      {l.students?.phone && <span> · {l.students.phone}</span>}
-                    </p>
+          {sort === "due" ? (
+            <ul className="divide-y">
+              {shown.map((l) => (
+                <LoanRow key={l.id} l={l} ret={ret} />
+              ))}
+            </ul>
+          ) : (
+            <ul className="divide-y">
+              {byStudent.map((g) => (
+                <li key={g.sid}>
+                  <div className="bg-muted/60 px-4 py-2 text-sm">
+                    <Link to="/students/$id" params={{ id: g.sid }} className="font-semibold hover:underline">
+                      {g.student?.last_name ?? g.student?.full_name} {g.student?.first_name ?? ""}
+                    </Link>
+                    {g.student?.student_number && <span className="font-mono text-muted-foreground"> · {g.student.student_number}</span>}
+                    {g.student?.phone && <span className="text-muted-foreground"> · {g.student.phone}</span>}
+                    <span className="ml-2 text-xs text-muted-foreground">({g.loans.length} {g.loans.length === 1 ? "εργαλείο" : "εργαλεία"})</span>
                   </div>
-                  <div className="text-right text-sm">
-                    <p className="text-muted-foreground">από {fmtDate(l.loaned_at)}</p>
-                    {late ? <Badge variant="destructive">Λήξη {fmtDate(l.due_date)}</Badge> : <p>έως <strong>{fmtDate(l.due_date)}</strong></p>}
-                  </div>
-                  <Button size="sm" variant="outline" disabled={ret.isPending} onClick={() => ret.mutate(l.id)}>Επιστροφή</Button>
+                  <ul className="divide-y">
+                    {g.loans.map((l) => (
+                      <LoanRow key={l.id} l={l} ret={ret} />
+                    ))}
+                  </ul>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
     </div>
+  );
+}
+
+function LoanRow({ l, ret }: { l: Loan; ret: ReturnType<typeof useMutation<void, Error, string>> }) {
+  const late = isOverdue(l.due_date);
+  return (
+    <li className="flex flex-wrap items-center gap-3 p-4">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">
+          {l.tools?.name} <span className="font-mono text-sm text-muted-foreground">×{l.quantity}</span>
+        </p>
+        <p className="text-sm text-muted-foreground">
+          <Link to="/students/$id" params={{ id: l.student_id }} className="text-foreground underline-offset-2 hover:underline">
+            {l.students?.full_name}
+          </Link>
+          {l.students?.student_number && <span className="font-mono"> · {l.students.student_number}</span>}
+          {l.students?.phone && <span> · {l.students.phone}</span>}
+        </p>
+      </div>
+      <div className="text-right text-sm">
+        <p className="text-muted-foreground">από {fmtDate(l.loaned_at)}</p>
+        {late ? <Badge variant="destructive">Λήξη {fmtDate(l.due_date)}</Badge> : <p>έως <strong>{fmtDate(l.due_date)}</strong></p>}
+      </div>
+      <Button size="sm" variant="outline" disabled={ret.isPending} onClick={() => ret.mutate(l.id)}>Επιστροφή</Button>
+    </li>
   );
 }
 

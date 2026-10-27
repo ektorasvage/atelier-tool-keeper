@@ -6,7 +6,7 @@ export type Tool = { id: string; name: string; category: string | null; code: st
 export type Loan = {
   id: string; student_id: string; tool_id: string; quantity: number; loaned_at: string;
   due_date: string; returned_at: string | null; notes: string | null;
-  students?: Pick<Student, "id" | "full_name" | "student_number" | "email" | "phone"> | null;
+  students?: Pick<Student, "id" | "full_name" | "first_name" | "last_name" | "student_number" | "email" | "phone"> | null;
   tools?: Pick<Tool, "id" | "name"> | null;
 };
 
@@ -31,7 +31,7 @@ export const openLoansQuery = queryOptions({
     must(
       await supabase
         .from("loans")
-        .select("*, students(id, full_name, student_number, email, phone), tools(id, name)")
+        .select("*, students(id, full_name, first_name, last_name, student_number, email, phone), tools(id, name)")
         .is("returned_at", null)
         .order("due_date"),
     ) as Loan[],
