@@ -172,10 +172,33 @@ function StudentsPage() {
                   <td className="p-3">{s.email}</td>
                   <td className="p-3">{s.phone}</td>
                   <td className="p-3 text-right font-mono">{open || ""}</td>
+                  <td className="p-3 text-right">
+                    <AlertDialog open={confirmId === s.id} onOpenChange={(o) => setConfirmId(o ? s.id : null)}>
+                      <AlertDialogTrigger asChild>
+                        <Button size="sm" variant="outline" className="text-destructive border-destructive/40 hover:bg-destructive/10" disabled={open > 0}>
+                          Διαγραφή
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Διαγραφή «{s.full_name}»;</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Η διαγραφή είναι οριστική και θα διαγράψει μαζί το ιστορικό δανεισμών του σπουδαστή.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Ακύρωση</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => remove(s.id)} disabled={deleting}>
+                            {deleting ? "Διαγραφή…" : "Διαγραφή"}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </td>
                 </tr>
               );
             })}
-            {shown.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">Δεν βρέθηκαν σπουδαστές. Προστίθενται κατά τον πρώτο δανεισμό ή με εισαγωγή Excel.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">Δεν βρέθηκαν σπουδαστές. Προστίθενται κατά τον πρώτο δανεισμό ή με εισαγωγή Excel.</td></tr>}
           </tbody>
         </table>
       </div>
