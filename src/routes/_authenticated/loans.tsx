@@ -86,32 +86,33 @@ function LoansPage() {
         </div>
         <div className="overflow-hidden rounded-lg border bg-card">
           {shown.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">Δεν υπάρχουν δανεισμοί.</p>}
-          <ul className="divide-y">
-            {shown.map((l) => {
-              const late = isOverdue(l.due_date);
-              return (
-                <li key={l.id} className="flex flex-wrap items-center gap-3 p-4">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      {l.tools?.name} <span className="font-mono text-sm text-muted-foreground">×{l.quantity}</span>
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      <Link to="/students/$id" params={{ id: l.student_id }} className="text-foreground underline-offset-2 hover:underline">
-                        {l.students?.full_name}
-                      </Link>
-                      {l.students?.student_number && <span className="font-mono"> · {l.students.student_number}</span>}
-                      {l.students?.phone && <span> · {l.students.phone}</span>}
-                    </p>
+          {sort === "due" ? (
+            <ul className="divide-y">
+              {shown.map((l) => (
+                <LoanRow key={l.id} l={l} ret={ret} />
+              ))}
+            </ul>
+          ) : (
+            <ul className="divide-y">
+              {byStudent.map((g) => (
+                <li key={g.sid}>
+                  <div className="bg-muted/60 px-4 py-2 text-sm">
+                    <Link to="/students/$id" params={{ id: g.sid }} className="font-semibold hover:underline">
+                      {g.student?.last_name ?? g.student?.full_name} {g.student?.first_name ?? ""}
+                    </Link>
+                    {g.student?.student_number && <span className="font-mono text-muted-foreground"> · {g.student.student_number}</span>}
+                    {g.student?.phone && <span className="text-muted-foreground"> · {g.student.phone}</span>}
+                    <span className="ml-2 text-xs text-muted-foreground">({g.loans.length} {g.loans.length === 1 ? "εργαλείο" : "εργαλεία"})</span>
                   </div>
-                  <div className="text-right text-sm">
-                    <p className="text-muted-foreground">από {fmtDate(l.loaned_at)}</p>
-                    {late ? <Badge variant="destructive">Λήξη {fmtDate(l.due_date)}</Badge> : <p>έως <strong>{fmtDate(l.due_date)}</strong></p>}
-                  </div>
-                  <Button size="sm" variant="outline" disabled={ret.isPending} onClick={() => ret.mutate(l.id)}>Επιστροφή</Button>
+                  <ul className="divide-y">
+                    {g.loans.map((l) => (
+                      <LoanRow key={l.id} l={l} ret={ret} />
+                    ))}
+                  </ul>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
     </div>
