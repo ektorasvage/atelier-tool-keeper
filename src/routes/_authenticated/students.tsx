@@ -6,7 +6,18 @@ import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isValidStudentCode, openLoansQuery, studentsQuery } from "@/lib/workshop";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { canDeleteStudent, isValidStudentCode, openLoansQuery, studentsQuery } from "@/lib/workshop";
 
 export const Route = createFileRoute("/_authenticated/students")({
   head: () => ({ meta: [
@@ -61,6 +72,28 @@ function StudentsPage() {
     const s = q.trim().toLowerCase();
     return s ? students.filter((x) => x.full_name.toLowerCase().includes(s) || (x.email ?? "").toLowerCase().includes(s) || (x.student_number ?? "").includes(s)) : students;
   }, [q, students]);
+
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function remove(id: string) {
+    setDeleting(true);
+    const { data: sLoans, error: lErr } = await supabase.from("loans").select("returned_at").eq("student_id", id);
+    if (lErr) { toast.error("Δεν διαβάστηκε το ιστορικό δανεισμών."); setDeleting(false); return; }
+    if (!canDeleteStudent(sLoans ?? [])) {
+      toast.error("Ο σπουδαστής έχει εργαλεία που δεν έχουν επιστραφεί.");
+      setDeleting(false); setConfirmId(null); return;
+    }
+    if ((sLoans ?? []).length > 0) {
+      const { error: delLoansErr } = await supabase.from("loans").delete().eq("student_id", id);
+      if (delLoansErr) { toast.error("Δεν μπορεί να διαγραφεί το ιστορικό δανεισμών."); setDeleting(false); return; }
+    }
+    const { error } = await supabase.from("students").delete().eq("id", id);
+    if (error) { toast.error("Δεν μπορεί να διαγραφεί ο σπουδαστής."); setDeleting(false); return; }
+    toast.success("Ο σπουδαστής διαγράφηκε");
+    setDeleting(false); setConfirmId(null);
+    qc.invalidateQueries();
+  }
 
   async function importFile(file: File) {
     try {
@@ -126,7 +159,7 @@ function StudentsPage() {
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-muted-foreground">
-            <tr><th className="p-3">ΑΜ</th><th className="p-3">Όνομα</th><th className="p-3">Επώνυμο</th><th className="p-3">Mail</th><th className="p-3">Κινητό τηλέφωνο</th><th className="p-3 text-right">Ενεργοί</th></tr>
+            <tr><th className="p-3">ΑΜ</th><th className="p-3">Όνομα</th><th className="p-3">Επώνυμο</th><th className="p-3">Mail</th><th className="p-3">Κινητό τηλέφωνο</th><th className="p-3 text-right">Ενεργοί</th><th className="p-3"></th></tr>
           </thead>
           <tbody className="divide-y">
             {shown.map((s) => {
@@ -139,10 +172,33 @@ function StudentsPage() {
                   <td className="p-3">{s.email}</td>
                   <td className="p-3">{s.phone}</td>
                   <td className="p-3 text-right font-mono">{open || ""}</td>
+                  <td className="p-3 text-right">
+                    <AlertDialog open={confirmId === s.id} onOpenChange={(o) => setConfirmId(o ? s.id : null)}>
+                      <AlertDialogTrigger asChild>
+                        <Button size="sm" variant="outline" className="text-destructive border-destructive/40 hover:bg-destructive/10" disabled={open > 0}>
+                          Διαγραφή
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Διαγραφή «{s.full_name}»;</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Η διαγραφή είναι οριστική και θα διαγράψει μαζί το ιστορικό δανεισμών του σπουδαστή.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Ακύρωση</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => remove(s.id)} disabled={deleting}>
+                            {deleting ? "Διαγραφή…" : "Διαγραφή"}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </td>
                 </tr>
               );
             })}
-            {shown.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">Δεν βρέθηκαν σπουδαστές. Προστίθενται κατά τον πρώτο δανεισμό ή με εισαγωγή Excel.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">Δεν βρέθηκαν σπουδαστές. Προστίθενται κατά τον πρώτο δανεισμό ή με εισαγωγή Excel.</td></tr>}
           </tbody>
         </table>
       </div>
