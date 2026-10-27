@@ -159,7 +159,7 @@ function StudentsPage() {
       <div className="overflow-x-auto rounded-lg border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted text-left text-muted-foreground">
-            <tr><th className="p-3">ΑΜ</th><th className="p-3">Όνομα</th><th className="p-3">Επώνυμο</th><th className="p-3">Mail</th><th className="p-3">Κινητό τηλέφωνο</th><th className="p-3 text-right">Ενεργοί</th></tr>
+            <tr><th className="p-3">ΑΜ</th><th className="p-3">Όνομα</th><th className="p-3">Επώνυμο</th><th className="p-3">Mail</th><th className="p-3">Κινητό τηλέφωνο</th><th className="p-3 text-right">Ενεργοί</th><th className="p-3"></th></tr>
           </thead>
           <tbody className="divide-y">
             {shown.map((s) => {
