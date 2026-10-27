@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { availability, canDeleteStudent, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode } from "./workshop";
+import { availability, canDeleteStudent, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode, openLoansFor } from "./workshop";
+
 
 describe("availability", () => {
   it("subtracts quantities currently on loan", () => {
@@ -56,3 +57,22 @@ describe("student deletion", () => {
     expect(canDeleteStudent([{ returned_at: "2026-10-01T10:00:00Z" }, { returned_at: null }])).toBe(false);
   });
 });
+
+describe("loans shown on the lending card", () => {
+  const loans = [
+    { student_id: "s1", returned_at: null, due_date: "2026-10-20" },
+    { student_id: "s2", returned_at: null, due_date: "2026-10-18" },
+    { student_id: "s1", returned_at: null, due_date: "2026-10-17" },
+    { student_id: "s1", returned_at: "2026-10-10T10:00:00Z", due_date: "2026-10-09" },
+  ];
+  it("lists only that student's open loans, soonest due first", () => {
+    expect(openLoansFor("s1", loans)).toEqual([
+      { student_id: "s1", returned_at: null, due_date: "2026-10-17" },
+      { student_id: "s1", returned_at: null, due_date: "2026-10-20" },
+    ]);
+  });
+  it("shows nothing for a student that is not selected yet", () => {
+    expect(openLoansFor(null, loans)).toEqual([]);
+  });
+});
+
