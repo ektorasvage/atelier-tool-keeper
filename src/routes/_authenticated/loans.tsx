@@ -76,9 +76,12 @@ function LoansPage() {
               {loans.length} ενεργοί · <span className="text-destructive">{overdueCount} εκπρόθεσμοι</span>
             </p>
           </div>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <Button size="sm" variant={filter === "all" ? "default" : "outline"} onClick={() => setFilter("all")}>Όλοι</Button>
             <Button size="sm" variant={filter === "overdue" ? "destructive" : "outline"} onClick={() => setFilter("overdue")}>Εκπρόθεσμοι</Button>
+            <span className="mx-1 w-px self-stretch bg-border" />
+            <Button size="sm" variant={sort === "due" ? "default" : "outline"} onClick={() => setSort("due")}>Κατά προθεσμία</Button>
+            <Button size="sm" variant={sort === "student" ? "default" : "outline"} onClick={() => setSort("student")}>Κατά σπουδαστή</Button>
           </div>
         </div>
         <div className="overflow-hidden rounded-lg border bg-card">
