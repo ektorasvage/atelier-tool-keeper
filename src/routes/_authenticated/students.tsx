@@ -73,6 +73,28 @@ function StudentsPage() {
     return s ? students.filter((x) => x.full_name.toLowerCase().includes(s) || (x.email ?? "").toLowerCase().includes(s) || (x.student_number ?? "").includes(s)) : students;
   }, [q, students]);
 
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  async function remove(id: string) {
+    setDeleting(true);
+    const { data: sLoans, error: lErr } = await supabase.from("loans").select("returned_at").eq("student_id", id);
+    if (lErr) { toast.error("Δεν διαβάστηκε το ιστορικό δανεισμών."); setDeleting(false); return; }
+    if (!canDeleteStudent(sLoans ?? [])) {
+      toast.error("Ο σπουδαστής έχει εργαλεία που δεν έχουν επιστραφεί.");
+      setDeleting(false); setConfirmId(null); return;
+    }
+    if ((sLoans ?? []).length > 0) {
+      const { error: delLoansErr } = await supabase.from("loans").delete().eq("student_id", id);
+      if (delLoansErr) { toast.error("Δεν μπορεί να διαγραφεί το ιστορικό δανεισμών."); setDeleting(false); return; }
+    }
+    const { error } = await supabase.from("students").delete().eq("id", id);
+    if (error) { toast.error("Δεν μπορεί να διαγραφεί ο σπουδαστής."); setDeleting(false); return; }
+    toast.success("Ο σπουδαστής διαγράφηκε");
+    setDeleting(false); setConfirmId(null);
+    qc.invalidateQueries();
+  }
+
   async function importFile(file: File) {
     try {
     const wb = XLSX.read(await file.arrayBuffer(), { codepage: 65001 });
