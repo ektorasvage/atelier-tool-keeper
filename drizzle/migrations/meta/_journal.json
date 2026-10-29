@@ -29,6 +29,13 @@
       "when": 1792748121827,
       "tag": "0003_student_first_last_name",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793280780482,
+      "tag": "0004_staff_only_access",
+      "breakpoints": true
     }
   ]
 }
