@@ -8,6 +8,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
   addDays, availability, fmtDate, isOverdue, isValidStudentCode, openLoansFor, openLoansQuery, studentsQuery, toolsQuery, type Loan, type Student, type Tool,
 } from "@/lib/workshop";
 
@@ -140,7 +151,28 @@ function LoanRow({ l, ret }: { l: Loan; ret: ReturnType<typeof useMutation<void,
         <p className="text-muted-foreground">από {fmtDate(l.loaned_at)}</p>
         {late ? <Badge variant="destructive">Λήξη {fmtDate(l.due_date)}</Badge> : <p>έως <strong>{fmtDate(l.due_date)}</strong></p>}
       </div>
-      <Button size="sm" variant="outline" disabled={ret.isPending} onClick={() => ret.mutate(l.id)}>Επιστροφή</Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button size="sm" variant="outline" disabled={ret.isPending}>Επιστροφή</Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Επιβεβαίωση επιστροφής</AlertDialogTitle>
+            <AlertDialogDescription>
+              Θα καταχωρηθεί η επιστροφή <strong>{l.tools?.name}</strong>
+              {" "}×{l.quantity} για τον/την{" "}
+              <strong>{l.students?.full_name}</strong>. Το εργαλείο γίνεταί πάλι
+              διαθέσιμο στην αποθήκη.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Ακύρωση</AlertDialogCancel>
+            <AlertDialogAction onClick={() => ret.mutate(l.id)} disabled={ret.isPending}>
+              Καταχώρηση επιστροφής
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </li>
   );
 }
