@@ -19,7 +19,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  addDays, availability, fmtDate, isOverdue, isValidStudentCode, openLoansFor, openLoansQuery, studentsQuery, toolsQuery, type Loan, type Student, type Tool,
+  addDays, addLoanItem, availability, fmtDate, isOverdue, isValidStudentCode, MAX_LOAN_ITEMS, openLoansFor, openLoansQuery, remainingAfterReturn, studentsQuery, toolsQuery, type Loan, type Student, type Tool,
 } from "@/lib/workshop";
 
 
@@ -66,9 +66,22 @@ function LoansPage() {
   }, [shown]);
 
   const ret = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("loans").update({ returned_at: new Date().toISOString() }).eq("id", id);
+    mutationFn: async ({ loan, count }: { loan: Loan; count: number }) => {
+      const now = new Date().toISOString();
+      const remaining = remainingAfterReturn(loan.quantity, count);
+      if (remaining === 0) {
+        const { error } = await supabase.from("loans").update({ returned_at: now }).eq("id", loan.id);
+        if (error) throw error;
+        return;
+      }
+      // Μερική επιστροφή: μειώνεται ο ενεργός δανεισμός και κρατιέται ιστορικό για όσα επιστράφηκαν.
+      const { error } = await supabase.from("loans").update({ quantity: remaining }).eq("id", loan.id);
       if (error) throw error;
+      const { error: e2 } = await supabase.from("loans").insert({
+        student_id: loan.student_id, tool_id: loan.tool_id, quantity: count,
+        loaned_at: loan.loaned_at, due_date: loan.due_date, returned_at: now, notes: loan.notes,
+      });
+      if (e2) throw e2;
     },
     onSuccess: () => {
       toast.success("Καταχωρήθηκε η επιστροφή");
@@ -131,8 +144,11 @@ function LoansPage() {
   );
 }
 
-function LoanRow({ l, ret }: { l: Loan; ret: ReturnType<typeof useMutation<void, Error, string>> }) {
+type ReturnArgs = { loan: Loan; count: number };
+
+function LoanRow({ l, ret }: { l: Loan; ret: ReturnType<typeof useMutation<void, Error, ReturnArgs>> }) {
   const late = isOverdue(l.due_date);
+  const [count, setCount] = useState(l.quantity);
   return (
     <li className="flex flex-wrap items-center gap-3 p-4">
       <div className="min-w-0 flex-1">
@@ -151,7 +167,7 @@ function LoanRow({ l, ret }: { l: Loan; ret: ReturnType<typeof useMutation<void,
         <p className="text-muted-foreground">από {fmtDate(l.loaned_at)}</p>
         {late ? <Badge variant="destructive">Λήξη {fmtDate(l.due_date)}</Badge> : <p>έως <strong>{fmtDate(l.due_date)}</strong></p>}
       </div>
-      <AlertDialog>
+      <AlertDialog onOpenChange={(o) => o && setCount(l.quantity)}>
         <AlertDialogTrigger asChild>
           <Button size="sm" variant="outline" disabled={ret.isPending}>Επιστροφή</Button>
         </AlertDialogTrigger>
@@ -159,15 +175,26 @@ function LoanRow({ l, ret }: { l: Loan; ret: ReturnType<typeof useMutation<void,
           <AlertDialogHeader>
             <AlertDialogTitle>Επιβεβαίωση επιστροφής</AlertDialogTitle>
             <AlertDialogDescription>
-              Θα καταχωρηθεί η επιστροφή <strong>{l.tools?.name}</strong>
-              {" "}×{l.quantity} για τον/την{" "}
-              <strong>{l.students?.full_name}</strong>. Το εργαλείο γίνεταί πάλι
-              διαθέσιμο στην αποθήκη.
+              Επιστροφή <strong>{l.tools?.name}</strong> από τον/την{" "}
+              <strong>{l.students?.full_name}</strong> (έχει δανειστεί {l.quantity} {l.quantity === 1 ? "τεμάχιο" : "τεμάχια"}).
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {l.quantity >= 2 && (
+            <div className="flex items-center gap-2">
+              <Label htmlFor={`ret-${l.id}`}>Τεμάχια που επιστρέφονται</Label>
+              <Input id={`ret-${l.id}`} type="number" min={1} max={l.quantity} className="w-20" value={count} onChange={(e) => setCount(Number(e.target.value))} />
+              <span className="text-sm text-muted-foreground">από {l.quantity}</span>
+            </div>
+          )}
+          {l.quantity >= 2 && count >= 1 && count < l.quantity && (
+            <p className="text-sm text-muted-foreground">Θα παραμείνουν δανεισμένα {l.quantity - count}.</p>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Ακύρωση</AlertDialogCancel>
-            <AlertDialogAction onClick={() => ret.mutate(l.id)} disabled={ret.isPending}>
+            <AlertDialogAction
+              onClick={() => ret.mutate({ loan: l, count })}
+              disabled={ret.isPending || !Number.isInteger(count) || count < 1 || count > l.quantity}
+            >
               Καταχώρηση επιστροφής
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -188,8 +215,7 @@ function NewLoan() {
   const [isNew, setIsNew] = useState(false);
   const [form, setForm] = useState({ first_name: "", last_name: "", student_number: "", email: "", phone: "" });
   const [toolSearch, setToolSearch] = useState("");
-  const [toolId, setToolId] = useState("");
-  const [qty, setQty] = useState(1);
+  const [items, setItems] = useState<{ toolId: string; qty: number }[]>([]);
   const [due, setDue] = useState(addDays(2));
 
   /** Ό,τι έχει ήδη στα χέρια του ο σπουδαστής — εμφανίζεται πριν την επιλογή εργαλείου. */
@@ -220,7 +246,7 @@ function NewLoan() {
   function reset() {
     setStudent(null); setIsNew(false); setSearch("");
     setForm({ first_name: "", last_name: "", student_number: "", email: "", phone: "" });
-    setToolSearch(""); setToolId(""); setQty(1); setDue(addDays(2));
+    setToolSearch(""); setItems([]); setDue(addDays(2));
   }
 
   // Εργαλείο: αναζήτηση με κωδικό ή περιγραφή, ή επιλογή από τη λίστα αποθήκης.
@@ -237,9 +263,8 @@ function NewLoan() {
   );
 
   function pickTool(t: Tool) {
-    setToolId(t.id);
+    setItems((prev) => addLoanItem(prev, t.id));
     setToolSearch("");
-    setQty(1);
   }
 
   const save = useMutation({
@@ -260,20 +285,24 @@ function NewLoan() {
         if (error) throw error;
       }
       if (!sid) throw new Error("Επιλέξτε σπουδαστή");
-      const { error } = await supabase.from("loans").insert({ student_id: sid, tool_id: toolId, quantity: qty, due_date: due });
+      const { error } = await supabase.from("loans").insert(items.map((i) => ({ student_id: sid!, tool_id: i.toolId, quantity: i.qty, due_date: due })));
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Ο δανεισμός καταχωρήθηκε");
+      toast.success(items.length > 1 ? `Καταχωρήθηκαν ${items.length} εργαλεία` : "Ο δανεισμός καταχωρήθηκε");
       qc.invalidateQueries();
       reset();
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const selectedTool = tools.find((t) => t.id === toolId);
-  const avail = selectedTool ? availability(selectedTool, loans) : 0;
-  const overStock = !!selectedTool && qty > avail;
+  const rows = items.map((item) => {
+    const tool = tools.find((t) => t.id === item.toolId);
+    const avail = tool ? availability(tool, loans) : 0;
+    return { item, tool, avail, over: item.qty > avail };
+  });
+  const overStock = rows.some((r) => r.over);
+  const badQty = items.some((i) => !Number.isInteger(i.qty) || i.qty < 1);
   const hasStudent = isNew ? (form.first_name.trim() && form.last_name.trim()).length > 0 : !!student;
 
   return (
@@ -353,30 +382,43 @@ function NewLoan() {
       )}
 
       <div className="mt-4 space-y-1.5">
-        <Label htmlFor="tool">Εργαλείο</Label>
+        <Label htmlFor="tool">Εργαλεία ({items.length}/{MAX_LOAN_ITEMS})</Label>
 
-        {selectedTool ? (
-          <div className="space-y-1 rounded-md border bg-background p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">
-                {selectedTool.code && <span className="mr-2 font-mono text-muted-foreground">{selectedTool.code}</span>}
-                {selectedTool.name}
-              </span>
-              <button className="text-xs text-muted-foreground hover:text-foreground" onClick={() => { setToolId(""); setQty(1); }}>Αλλαγή</button>
-            </div>
-            <p className="text-xs text-muted-foreground">Διαθέσιμα στην αποθήκη: <strong className={avail === 0 ? "text-destructive" : "text-success"}>{avail}</strong> από {selectedTool.total_quantity}</p>
-          </div>
-        ) : (
+        {rows.length > 0 && (
+          <ul className="space-y-2">
+            {rows.map(({ item, tool, avail, over }) => (
+              <li key={item.toolId} className="rounded-md border bg-background p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 text-sm font-medium">
+                    {tool?.code && <span className="mr-2 font-mono text-muted-foreground">{tool.code}</span>}
+                    {tool?.name}
+                  </span>
+                  <button className="text-xs text-muted-foreground hover:text-destructive" onClick={() => setItems(items.filter((i) => i.toolId !== item.toolId))}>Αφαίρεση</button>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <Label className="text-xs">Ποσότητα</Label>
+                  <Input type="number" min={1} max={Math.max(avail, 1)} className="h-8 w-20" value={item.qty}
+                    onChange={(e) => setItems(items.map((i) => (i.toolId === item.toolId ? { ...i, qty: Number(e.target.value) } : i)))} />
+                  <span className="text-xs text-muted-foreground">διαθέσιμα: <strong className={avail === 0 ? "text-destructive" : "text-success"}>{avail}</strong></span>
+                </div>
+                {over && <p className="mt-1 text-xs text-destructive">Έχετε υπερβεί τα διαθέσιμα (διαθέσιμα στην αποθήκη: {avail}).</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {items.length < MAX_LOAN_ITEMS ? (
           <div className="relative">
-            <Input id="tool" placeholder="Κωδικός (ar12345) ή περιγραφή…" value={toolSearch} onChange={(e) => setToolSearch(e.target.value)} />
+            <Input id="tool" placeholder={items.length ? "Προσθήκη κι άλλου εργαλείου (κωδικός ή περιγραφή)…" : "Κωδικός (π.χ. 12-45) ή περιγραφή…"} value={toolSearch} onChange={(e) => setToolSearch(e.target.value)} />
             {toolSearch && (
               <div className="absolute z-10 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md">
                 {toolMatches.map((t) => {
                   const a = availability(t, loans);
+                  const added = items.some((i) => i.toolId === t.id);
                   return (
-                    <button key={t.id} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50" disabled={a <= 0} onClick={() => pickTool(t)}>
+                    <button key={t.id} className="block w-full px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50" disabled={a <= 0 || added} onClick={() => pickTool(t)}>
                       {t.code && <span className="mr-2 font-mono text-muted-foreground">{t.code}</span>}
-                      {t.name} <span className="font-mono text-muted-foreground">({a} διαθέσιμα)</span>
+                      {t.name} <span className="font-mono text-muted-foreground">({added ? "ήδη στη λίστα" : `${a} διαθέσιμα`})</span>
                     </button>
                   );
                 })}
@@ -384,12 +426,14 @@ function NewLoan() {
               </div>
             )}
           </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Φτάσατε το όριο των {MAX_LOAN_ITEMS} διαφορετικών εργαλείων.</p>
         )}
-        {tools.length > 0 && !selectedTool && (
+        {tools.length > 0 && items.length < MAX_LOAN_ITEMS && (
           <details className="rounded-md border bg-background">
             <summary className="cursor-pointer px-3 py-2 text-sm text-muted-foreground">Λίστα αποθήκης ({availableTools.length} διαθέσιμα εργαλεία)</summary>
             <ul className="max-h-64 overflow-y-auto divide-y">
-              {availableTools.map((t) => (
+              {availableTools.filter((t) => !items.some((i) => i.toolId === t.id)).map((t) => (
                 <li key={t.id}>
                   <button className="block w-full px-3 py-2 text-left text-sm hover:bg-accent" onClick={() => pickTool(t)}>
                     {t.code && <span className="mr-2 font-mono text-muted-foreground">{t.code}</span>}
@@ -403,26 +447,17 @@ function NewLoan() {
         {tools.length === 0 && <p className="text-xs text-muted-foreground">Προσθέστε πρώτα εργαλεία από τη σελίδα «Εργαλεία».</p>}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="qty">Ποσότητα</Label>
-          <Input id="qty" type="number" min={1} max={Math.max(avail, 1)} value={qty} onChange={(e) => setQty(Number(e.target.value))} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="due">Επιστροφή έως</Label>
-          <Input id="due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-        </div>
+      <div className="mt-4 space-y-1.5">
+        <Label htmlFor="due">Επιστροφή έως</Label>
+        <Input id="due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
       </div>
-      {overStock && (
-        <p className="mt-2 text-sm text-destructive">Έχετε υπερβεί τα διαθέσιμα (διαθέσιμα στην αποθήκη: {avail}).</p>
-      )}
 
       <Button
         className="mt-5 w-full"
-        disabled={!hasStudent || !toolId || qty < 1 || overStock || !due || save.isPending}
+        disabled={!hasStudent || items.length === 0 || badQty || overStock || !due || save.isPending}
         onClick={() => save.mutate()}
       >
-        Καταχώρηση δανεισμού
+        Καταχώρηση δανεισμού{items.length > 1 ? ` (${items.length} εργαλεία)` : ""}
       </Button>
     </section>
   );
