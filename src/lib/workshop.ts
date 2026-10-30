@@ -110,3 +110,18 @@ export function openLoansFor<T extends Pick<Loan, "student_id" | "returned_at" |
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
 }
 
+
+/** Μέχρι τόσα διαφορετικά εργαλεία σε έναν δανεισμό. */
+export const MAX_LOAN_ITEMS = 5;
+
+/** Προσθήκη εργαλείου στη λίστα δανεισμού: όχι διπλό, όχι πάνω από 5 είδη. */
+export function addLoanItem(items: { toolId: string; qty: number }[], toolId: string) {
+  if (items.some((i) => i.toolId === toolId) || items.length >= MAX_LOAN_ITEMS) return items;
+  return [...items, { toolId, qty: 1 }];
+}
+
+/** Μερική επιστροφή: πόσα τεμάχια μένουν δανεισμένα. */
+export function remainingAfterReturn(quantity: number, returning: number) {
+  if (!Number.isInteger(returning) || returning < 1 || returning > quantity) throw new Error(`Η επιστροφή πρέπει να είναι από 1 έως ${quantity} τεμάχια.`);
+  return quantity - returning;
+}

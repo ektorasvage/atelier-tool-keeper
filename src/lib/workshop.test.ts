@@ -76,3 +76,27 @@ describe("loans shown on the lending card", () => {
   });
 });
 
+
+import { addLoanItem, remainingAfterReturn } from "./workshop";
+
+describe("multi-tool loans", () => {
+  it("allows up to 5 different tools", () => {
+    let items: { toolId: string; qty: number }[] = [];
+    for (const id of ["a", "b", "c", "d", "e", "f"]) items = addLoanItem(items, id);
+    expect(items.map((i) => i.toolId)).toEqual(["a", "b", "c", "d", "e"]);
+  });
+  it("does not add the same tool twice", () => {
+    expect(addLoanItem([{ toolId: "a", qty: 2 }], "a")).toEqual([{ toolId: "a", qty: 2 }]);
+  });
+});
+
+describe("partial return", () => {
+  it("keeps the rest on loan", () => {
+    expect(remainingAfterReturn(3, 1)).toBe(2);
+    expect(remainingAfterReturn(3, 3)).toBe(0);
+  });
+  it("rejects returning more than borrowed or zero", () => {
+    expect(() => remainingAfterReturn(2, 3)).toThrow();
+    expect(() => remainingAfterReturn(2, 0)).toThrow();
+  });
+});
