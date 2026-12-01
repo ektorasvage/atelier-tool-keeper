@@ -65,6 +65,14 @@ export function addDays(n: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Σημερινή ημερομηνία σε μορφή YYYY-MM-DD, τοπική ώρα του υπολογιστή. */
+export function todayISO(today = new Date()) {
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, "0");
+  const d = String(today.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 /** Αριθμός μητρώου σπουδαστή: ar + 5 ψηφία, π.χ. ar12345. */
 export function isValidStudentCode(code: string) {
   return /^ar\d{5}$/.test(code.trim());

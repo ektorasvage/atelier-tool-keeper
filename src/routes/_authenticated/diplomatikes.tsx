@@ -19,7 +19,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  addDays,
   addLoanItem,
   fmtDate,
   isOverdue,
@@ -27,6 +26,7 @@ import {
   MAX_LOAN_ITEMS,
   studentsQuery,
   toolsQuery,
+  todayISO,
   type Student,
   type Tool,
 } from "@/lib/workshop";
@@ -455,7 +455,7 @@ function NewProductionAppointment() {
   const [slots, setSlots] = useState<StudentSlot[]>(() => Array.from({ length: 3 }, emptyStudentSlot));
   const [toolSearch, setToolSearch] = useState("");
   const [items, setItems] = useState<{ toolId: string; qty: number }[]>([]);
-  const [productionDate, setProductionDate] = useState(addDays(2));
+  const [productionDate, setProductionDate] = useState(todayISO());
 
   const digitalTools = useMemo(() => tools.filter(isDigitalMachine), [tools]);
   const query = toolSearch.trim().toLowerCase();
@@ -478,7 +478,7 @@ function NewProductionAppointment() {
     setSlots(Array.from({ length: 3 }, emptyStudentSlot));
     setToolSearch("");
     setItems([]);
-    setProductionDate(addDays(2));
+    setProductionDate(todayISO());
   }
 
   function pickTool(tool: Tool) {
@@ -673,6 +673,7 @@ function NewProductionAppointment() {
       <div className="mt-4 space-y-1.5">
         <Label htmlFor="production-date">Ημερομηνία Εκτέλεσης Παραγωγής</Label>
         <Input id="production-date" type="date" value={productionDate} onChange={(event) => setProductionDate(event.target.value)} />
+        <p className="text-xs text-muted-foreground">Προεπιλεγμένη είναι η σημερινή ημέρα. Μπορείτε να την αλλάξετε.</p>
       </div>
 
       <Button

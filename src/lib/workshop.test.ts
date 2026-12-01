@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { availability, canDeleteStudent, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode, openLoansFor } from "./workshop";
+import { availability, canDeleteStudent, importQuantity, isOverdue, isValidStudentCode, isValidToolCode, nextToolCode, openLoansFor, todayISO } from "./workshop";
+
+
+describe("todayISO", () => {
+  it("formats the day of entry as YYYY-MM-DD with padded month and day", () => {
+    expect(todayISO(new Date(2026, 11, 1))).toBe("2026-12-01");
+    expect(todayISO(new Date(2026, 0, 5))).toBe("2026-01-05");
+  });
+});
 
 
 describe("availability", () => {
