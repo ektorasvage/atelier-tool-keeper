@@ -33,10 +33,13 @@ describe("tool import rules", () => {
 });
 
 describe("code formats", () => {
-  it("tool codes are numbers with optional hyphens", () => {
+  it("tool codes are numbers with optional hyphens or machine codes with an initial capital", () => {
     expect(isValidToolCode("123")).toBe(true);
     expect(isValidToolCode("12-45")).toBe(true);
+    expect(isValidToolCode("T150")).toBe(true);
+    expect(isValidToolCode("D100-2")).toBe(true);
     expect(isValidToolCode("ar12345")).toBe(false);
+    expect(isValidToolCode("t150")).toBe(false);
     expect(isValidToolCode("12-")).toBe(false);
   });
   it("student AM is ar followed by exactly five digits", () => {

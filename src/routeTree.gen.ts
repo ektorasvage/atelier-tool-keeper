@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthenticatedDiplomatikesRouteImport } from './routes/_authenticated/diplomatikes'
 import { Route as AuthenticatedLoansRouteImport } from './routes/_authenticated/loans'
 import { Route as AuthenticatedStudentsRouteImport } from './routes/_authenticated/students'
 import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
@@ -25,6 +26,12 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedDiplomatikesRoute =
+  AuthenticatedDiplomatikesRouteImport.update({
+    id: '/diplomatikes',
+    path: '/diplomatikes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLoansRoute = AuthenticatedLoansRouteImport.update({
   id: '/loans',
   path: '/loans',
@@ -48,6 +55,7 @@ const AuthenticatedStudentsIdRoute = AuthenticatedStudentsIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/diplomatikes': typeof AuthenticatedDiplomatikesRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/students': typeof AuthenticatedStudentsRouteWithChildren
   '/tools': typeof AuthenticatedToolsRoute
@@ -55,6 +63,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/diplomatikes': typeof AuthenticatedDiplomatikesRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/students': typeof AuthenticatedStudentsRouteWithChildren
   '/tools': typeof AuthenticatedToolsRoute
@@ -64,6 +73,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/diplomatikes': typeof AuthenticatedDiplomatikesRoute
   '/_authenticated/loans': typeof AuthenticatedLoansRoute
   '/_authenticated/students': typeof AuthenticatedStudentsRouteWithChildren
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
@@ -71,13 +81,16 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/loans' | '/students' | '/tools' | '/students/$id'
+  fullPaths:
+    '/' | '/diplomatikes' | '/loans' | '/students' | '/tools' | '/students/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/loans' | '/students' | '/tools' | '/students/$id'
+  to:
+    '/' | '/diplomatikes' | '/loans' | '/students' | '/tools' | '/students/$id'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_authenticated/diplomatikes'
     | '/_authenticated/loans'
     | '/_authenticated/students'
     | '/_authenticated/tools'
@@ -104,6 +117,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/diplomatikes': {
+      id: '/_authenticated/diplomatikes'
+      path: '/diplomatikes'
+      fullPath: '/diplomatikes'
+      preLoaderRoute: typeof AuthenticatedDiplomatikesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/loans': {
       id: '/_authenticated/loans'
@@ -150,12 +170,14 @@ const AuthenticatedStudentsRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedDiplomatikesRoute: typeof AuthenticatedDiplomatikesRoute
   AuthenticatedLoansRoute: typeof AuthenticatedLoansRoute
   AuthenticatedStudentsRoute: typeof AuthenticatedStudentsRouteWithChildren
   AuthenticatedToolsRoute: typeof AuthenticatedToolsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedDiplomatikesRoute: AuthenticatedDiplomatikesRoute,
   AuthenticatedLoansRoute: AuthenticatedLoansRoute,
   AuthenticatedStudentsRoute: AuthenticatedStudentsRouteWithChildren,
   AuthenticatedToolsRoute: AuthenticatedToolsRoute,

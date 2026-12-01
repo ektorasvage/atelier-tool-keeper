@@ -70,9 +70,9 @@ export function isValidStudentCode(code: string) {
   return /^ar\d{5}$/.test(code.trim());
 }
 
-/** Κωδικός εργαλείου: αριθμός, με δυνατότητα παύλας μεταξύ ομάδων, π.χ. 123 ή 12-45. */
+/** Κωδικός εργαλείου: αριθμός με παύλα ή κωδικός μηχανής με αρχικό λατινικό κεφαλαίο, π.χ. 12-45 ή T150. */
 export function isValidToolCode(code: string) {
-  return /^[0-9]+(-[0-9]+)*$/.test(code.trim());
+  return /^(?:[0-9]+(?:-[0-9]+)*|[A-Z][0-9A-Z]*(?:-[0-9A-Z]+)*)$/.test(code.trim());
 }
 
 /** Preserve zero stock in Excel; reject invalid or fractional quantities. */

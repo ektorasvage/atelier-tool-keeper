@@ -78,6 +78,12 @@ function StudentsPage() {
 
   async function remove(id: string) {
     setDeleting(true);
+    const { data: memberships, error: membershipError } = await supabase.from("thesis_group_members").select("id").eq("student_id", id).limit(1);
+    if (membershipError) { toast.error("Δεν ελέγχθηκαν οι ομάδες διπλωματικής."); setDeleting(false); return; }
+    if ((memberships ?? []).length > 0) {
+      toast.error("Ο σπουδαστής ανήκει σε ομάδα διπλωματικής. Διαγράψτε πρώτα την ομάδα από την καρτέλα «Διπλωματικές».");
+      setDeleting(false); setConfirmId(null); return;
+    }
     const { data: sLoans, error: lErr } = await supabase.from("loans").select("returned_at").eq("student_id", id);
     if (lErr) { toast.error("Δεν διαβάστηκε το ιστορικό δανεισμών."); setDeleting(false); return; }
     if (!canDeleteStudent(sLoans ?? [])) {

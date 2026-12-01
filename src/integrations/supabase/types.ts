@@ -66,6 +66,58 @@ export type Database = {
           },
         ]
       }
+      production_appointments: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          group_id: string
+          id: string
+          notes: string | null
+          production_date: string
+          quantity: number
+          tool_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          group_id: string
+          id?: string
+          notes?: string | null
+          production_date: string
+          quantity?: number
+          tool_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          group_id?: string
+          id?: string
+          notes?: string | null
+          production_date?: string
+          quantity?: number
+          tool_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_appointments_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "thesis_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "production_appointments_tool_id_fkey"
+            columns: ["tool_id"]
+            isOneToOne: false
+            referencedRelation: "tools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reminder_log: {
         Row: {
           id: string
@@ -133,6 +185,65 @@ export type Database = {
           notes?: string | null
           phone?: string | null
           student_number?: string | null
+        }
+        Relationships: []
+      }
+      thesis_group_members: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          slot: number
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          slot: number
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          slot?: number
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "thesis_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "thesis_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "thesis_group_members_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      thesis_groups: {
+        Row: {
+          created_at: string
+          group_number: number
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_number?: number
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          group_number?: number
+          id?: string
         }
         Relationships: []
       }

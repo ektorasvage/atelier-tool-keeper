@@ -36,6 +36,13 @@
       "when": 1793280780482,
       "tag": "0004_staff_only_access",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796121078030,
+      "tag": "0005_create_thesis_groups_and_production_appointments",
+      "breakpoints": true
     }
   ]
 }

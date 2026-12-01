@@ -13,6 +13,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 const nav = [
   { to: "/loans", label: "Δανεισμοί" },
+  { to: "/diplomatikes", label: "Διπλωματικές" },
   { to: "/students", label: "Σπουδαστές" },
   { to: "/tools", label: "Εργαλεία" },
 ] as const;

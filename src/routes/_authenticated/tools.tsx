@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { availability, importQuantity, isValidToolCode, openLoansQuery, toolsQuery, type Tool } from "@/lib/workshop";
+import { productionAppointmentsQuery } from "@/lib/thesis";
 
 export const Route = createFileRoute("/_authenticated/tools")({
   head: () => ({ meta: [
@@ -18,21 +19,29 @@ export const Route = createFileRoute("/_authenticated/tools")({
     { name: "twitter:card", content: "summary" },
   ] }),
   loader: ({ context }) =>
-    Promise.all([context.queryClient.ensureQueryData(toolsQuery), context.queryClient.ensureQueryData(openLoansQuery)]),
+    Promise.all([
+      context.queryClient.ensureQueryData(toolsQuery),
+      context.queryClient.ensureQueryData(openLoansQuery),
+      context.queryClient.ensureQueryData(productionAppointmentsQuery),
+    ]),
   component: ToolsPage,
 });
 
 function ToolsPage() {
   const { data: tools } = useSuspenseQuery(toolsQuery);
   const { data: loans } = useSuspenseQuery(openLoansQuery);
+  const { data: productionAppointments } = useSuspenseQuery(productionAppointmentsQuery);
   const qc = useQueryClient();
+  const productionReserved = (toolId: string) => productionAppointments
+    .filter((appointment) => appointment.tool_id === toolId && appointment.completed_at === null)
+    .reduce((sum, appointment) => sum + appointment.quantity, 0);
   const [form, setForm] = useState({ code: "", name: "", category: "", total_quantity: 1 });
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const code = form.code.trim();
-    if (code && !isValidToolCode(code)) { toast.error("Ο κωδικός εργαλείου πρέπει να είναι αριθμός, με δυνατότητα παύλας (π.χ. 123 ή 12-45)."); return; }
+    if (code && !isValidToolCode(code)) { toast.error("Ο κωδικός μπορεί να είναι αριθμός με παύλα (π.χ. 12-45) ή κωδικός μηχανής με αρχικό κεφαλαίο γράμμα (π.χ. T150)."); return; }
     const { error } = await supabase.from("tools").insert({ code: code || null, name: form.name.trim(), category: form.category.trim() || null, total_quantity: form.total_quantity });
     if (error) { toast.error(error.message.includes("duplicate") || error.message.includes("unique") ? "Αυτός ο κωδικός χρησιμοποιείται ήδη." : error.message); return; }
     setForm({ code: "", name: "", category: "", total_quantity: 1 });
@@ -40,8 +49,8 @@ function ToolsPage() {
   }
 
   async function setQty(t: Tool, n: number) {
-    const out = t.total_quantity - availability(t, loans);
-    if (n < out) { toast.error(`Δανεισμένα αυτή τη στιγμή: ${out}`); return; }
+    const out = t.total_quantity - availability(t, loans) + productionReserved(t.id);
+    if (n < out) { toast.error(`Δανεισμένα ή δεσμευμένα αυτή τη στιγμή: ${out}`); return; }
     const { error } = await supabase.from("tools").update({ total_quantity: n }).eq("id", t.id);
     if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["tools"] });
@@ -50,7 +59,7 @@ function ToolsPage() {
   async function remove(t: Tool) {
     if (!confirm(`Διαγραφή «${t.name}»;`)) return;
     const { error } = await supabase.from("tools").delete().eq("id", t.id);
-    if (error) { toast.error("Δεν μπορεί να διαγραφεί, υπάρχει ιστορικό δανεισμών."); return; }
+    if (error) { toast.error("Δεν μπορεί να διαγραφεί, υπάρχει ιστορικό δανεισμών ή ραντεβού παραγωγής."); return; }
     qc.invalidateQueries({ queryKey: ["tools"] });
   }
 
@@ -85,10 +94,10 @@ function ToolsPage() {
         const available = num(find(row, ["διαθεσιμα", "available", "διαθεσιμa"]));
         if (!name) { skipped++; continue; }
         const total = quantity ?? (available !== null && loaned !== null ? available + loaned : null) ?? available ?? 1;
-        if (code && !isValidToolCode(code)) throw new Error(`Μη έγκυρος κωδικός «${code}»: απαιτούνται αριθμοί, με δυνατότητα παύλας (π.χ. 12-45).`);
+        if (code && !isValidToolCode(code)) throw new Error(`Μη έγκυρος κωδικός «${code}»: χρησιμοποιήστε αριθμούς με παύλα (π.χ. 12-45) ή αρχικό κεφαλαίο γράμμα για μηχανή (π.χ. T150).`);
         const existing = code ? tools.find((t) => t.code === code) : undefined;
-        if (existing && total < existing.total_quantity - availability(existing, loans)) {
-          throw new Error(`Το απόθεμα του «${name}» δεν μπορεί να είναι μικρότερο από τα ήδη δανεισμένα.`);
+        if (existing && total < existing.total_quantity - availability(existing, loans) + productionReserved(existing.id)) {
+          throw new Error(`Το απόθεμα του «${name}» δεν μπορεί να είναι μικρότερο από τα ήδη δανεισμένα ή δεσμευμένα.`);
         }
         if (code && toInsert.some((t) => t.code === code)) throw new Error(`Ο κωδικός «${code}» υπάρχει δύο φορές στο αρχείο.`);
         toInsert.push({ code, name, total_quantity: total });
@@ -110,7 +119,7 @@ function ToolsPage() {
     <div>
       <h1 className="text-2xl font-semibold">Εργαλεία</h1>
       <form onSubmit={add} className="bg-mat mt-4 flex flex-wrap items-end gap-2 rounded-lg border bg-card p-4">
-        <Input placeholder="Κωδικός (π.χ. 12-45)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-36" />
+        <Input placeholder="Κωδικός (12-45 ή T150)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-40" />
         <Input required placeholder="Περιγραφή (π.χ. Κοπίδι)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-56" />
         <Input placeholder="Κατηγορία" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-44" />
         <Input type="number" min={0} value={form.total_quantity} onChange={(e) => setForm({ ...form, total_quantity: Number(e.target.value) })} className="w-24" />
