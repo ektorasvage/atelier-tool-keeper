@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/ExportButtons";
 import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
@@ -149,6 +150,8 @@ function StudentsPage() {
           <Input placeholder="Αναζήτηση…" value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ""; }} />
           <Button variant="outline" onClick={() => fileRef.current?.click()}>Εισαγωγή Excel</Button>
+          <ExportButtons table={() => ({ title: "Σπουδαστές", filename: "spoudastes", headers: ["ΑΜ", "Όνομα", "Επώνυμο", "Mail", "Κινητό τηλέφωνο", "Ενεργοί δανεισμοί"],
+            rows: shown.map((s) => [s.student_number, s.first_name, s.last_name ?? s.full_name, s.email, s.phone, loans.filter((l) => l.student_id === s.id).length]) })} />
         </div>
       </div>
       <form onSubmit={add} className="bg-mat mb-4 flex flex-wrap items-end gap-2 rounded-lg border bg-card p-4">

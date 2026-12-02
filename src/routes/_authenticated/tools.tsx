@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/ExportButtons";
 import { Input } from "@/components/ui/input";
 import { availability, importQuantity, isValidToolCode, openLoansQuery, toolsQuery, type Tool } from "@/lib/workshop";
 import { productionAppointmentsQuery } from "@/lib/thesis";
@@ -117,7 +118,11 @@ function ToolsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Εργαλεία</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Εργαλεία</h1>
+        <ExportButtons table={() => ({ title: "Εργαλεία", filename: "ergaleia", headers: ["Κωδικός", "Εργαλείο", "Κατηγορία", "Σύνολο", "Διαθέσιμα"],
+          rows: tools.map((t) => [t.code, t.name, t.category, t.total_quantity, availability(t, loans)]) })} />
+      </div>
       <form onSubmit={add} className="bg-mat mt-4 flex flex-wrap items-end gap-2 rounded-lg border bg-card p-4">
         <Input placeholder="Κωδικός (12-45 ή T150)" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-40" />
         <Input required placeholder="Περιγραφή (π.χ. Κοπίδι)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-56" />

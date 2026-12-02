@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/ExportButtons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -161,7 +162,13 @@ function ThesisPage() {
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">Χρεώσεις Χρόνου Παραγωγής</h1>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-semibold">Χρεώσεις Χρόνου Παραγωγής</h1>
+              <ExportButtons table={() => ({ title: "Χρεώσεις Χρόνου Παραγωγής", filename: "diplomatikes", headers: ["Ομάδα", "Σπουδαστές (Επώνυμο Όνομα · ΑΜ)", "Μηχανή", "Κωδικός", "Ποσότητα", "Καταχώρηση", "Ημερομηνία Εκτέλεσης Παραγωγής", "Κατάσταση"],
+                rows: visibleGroups.flatMap(({ group, appointments: list }) => list.map((a) => [formatGroupNumber(group.group_number),
+                  membersBySlot(group).map((m) => m.students ? `${m.students.last_name ?? m.students.full_name} ${m.students.first_name ?? ""} · ${m.students.student_number ?? ""}`.trim() : "").filter(Boolean).join("; "),
+                  a.tools?.name, a.tools?.code, a.quantity, fmtDate(a.created_at), fmtDate(a.production_date), a.completed_at ? `Ολοκληρώθηκε ${fmtDate(a.completed_at)}` : "Ενεργό"])) })} />
+            </div>
             <p className="text-sm text-muted-foreground">
               {openCount} ενεργά · {completedCount} ολοκληρωμένα
             </p>

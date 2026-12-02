@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/ExportButtons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -107,6 +108,9 @@ function LoansPage() {
             <span className="mx-1 w-px self-stretch bg-border" />
             <Button size="sm" variant={sort === "due" ? "default" : "outline"} onClick={() => setSort("due")}>Κατά προθεσμία</Button>
             <Button size="sm" variant={sort === "student" ? "default" : "outline"} onClick={() => setSort("student")}>Κατά σπουδαστή</Button>
+            <span className="mx-1 w-px self-stretch bg-border" />
+            <ExportButtons table={() => ({ title: "Ενεργοί δανεισμοί", filename: "energoi-daneismoi", headers: ["ΑΜ", "Επώνυμο", "Όνομα", "Κινητό", "Εργαλείο", "Ποσότητα", "Από", "Προθεσμία", "Κατάσταση"],
+              rows: (sort === "student" ? byStudent.flatMap((g) => g.loans) : shown).map((l) => [l.students?.student_number, l.students?.last_name ?? l.students?.full_name, l.students?.first_name, l.students?.phone, l.tools?.name, l.quantity, fmtDate(l.loaned_at), fmtDate(l.due_date), isOverdue(l.due_date) ? "Εκπρόθεσμο" : "Ενεργό"]) })} />
           </div>
         </div>
         <div className="overflow-hidden rounded-lg border bg-card">

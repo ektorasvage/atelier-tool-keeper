@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/ExportButtons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -144,7 +145,12 @@ function StudentPage() {
         </div>
       </section>
       <section>
-        <h2 className="mb-4 text-lg font-semibold">Ιστορικό δανεισμών ({loans.length})</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Ιστορικό δανεισμών ({loans.length})</h2>
+          <ExportButtons table={() => ({ title: `Ιστορικό δανεισμών · ${s.full_name}${s.student_number ? ` (${s.student_number})` : ""}`, filename: `istoriko-${s.student_number ?? "spoudasti"}`,
+            headers: ["Εργαλείο", "Ποσότητα", "Από", "Προθεσμία", "Επιστροφή", "Κατάσταση"],
+            rows: loans.map((l) => [l.tools?.name, l.quantity, fmtDate(l.loaned_at), fmtDate(l.due_date), l.returned_at ? fmtDate(l.returned_at) : "", l.returned_at ? "Επεστράφη" : isOverdue(l.due_date) ? "Εκπρόθεσμο" : "Ενεργό"]) })} />
+        </div>
         <div className="overflow-hidden rounded-lg border bg-card">
           <ul className="divide-y">
             {loans.map((l) => (
